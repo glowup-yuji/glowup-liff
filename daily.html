@@ -1,0 +1,127 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GLOW UP. 今日の記録</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<style>
+:root{--gold:#b08d2e;--ink:#1d1b18;--muted:#6b655b;--line:#e6dfd0;--bg:#faf8f3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;line-height:1.6}
+header{background:#0b0a08;color:#d4af37;text-align:center;padding:14px;font-family:Georgia,serif;letter-spacing:.2em;font-size:20px}
+header small{display:block;font-family:-apple-system,"Hiragino Sans",sans-serif;letter-spacing:.05em;font-size:12px;color:#cbb77a}
+main{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:19px;margin:4px 0 4px}.muted{color:var(--muted);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+label.q{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.num{display:flex;align-items:center;gap:6px}
+.num input{font:inherit;font-size:22px;font-weight:700;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:center}
+.num span{color:var(--muted);font-size:14px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.scale button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 0 6px;cursor:pointer;line-height:1.2}
+.scale button b{display:block;font-size:20px}.scale button small{display:block;font-size:10.5px;color:var(--muted)}
+.scale button.on{background:var(--gold);border-color:var(--gold);color:#fff}.scale button.on small{color:#fff}
+textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.pri{font:inherit;border:0;border-radius:10px;background:#0b0a08;color:#fff;width:100%;padding:15px;font-weight:700;font-size:16px;cursor:pointer}
+.pri:disabled{opacity:.5}.ghost{font:inherit;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%;padding:12px;margin-top:8px;cursor:pointer}
+.err{color:#b3261e;font-size:14px;margin:8px 0}.done{text-align:center;padding:24px 8px}.done .big{font-size:40px}
+.center{text-align:center;padding:40px 0}
+</style></head><body>
+<header>GLOW UP.<small>今日の記録</small></header>
+<main id="app"><div class="center muted">読み込み中…</div></main>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+/* 毎朝の「今日の記録」フォーム（試作）。
+   マイページと同じ LIFF・同じAPI（line → saveWeight）を使うので、予約システム（GAS）の変更は不要です。
+   体重・体脂肪率は「体重記録」の各列に、体調・空腹感は「ひとこと」に「体調4・空腹感2」の形で入ります。 */
+var LIFF_ID = '2012605802-7XWt8wqw';
+var API_URL = 'https://script.google.com/macros/s/AKfycbytwXgcklFUqBaWNb2P67plc8RXNIUmHkgx6Ckzao75rlsbQpm8i9BlVioV43IEg3lM/exec';
+var NET_ERR = '通信がうまくいきませんでした。電波のよいところで、もう一度お試しください。';
+var OPEN_ERR = '画面を開けませんでした。公式LINEのトークから、もう一度開いてください。';
+var COND = [[1,'悪い'],[2,'やや悪い'],[3,'ふつう'],[4,'良い'],[5,'とても良い']];
+var HUNG = [[1,'ない'],[2,'少し'],[3,'ふつう'],[4,'強い'],[5,'とても強い']];
+var TOKEN = '', TODAY = '', S = {w:'', f:'', c:0, h:0, memo:''}, BUSY = false, ERR = '', DONE = null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function jstToday(){var d=new Date(Date.now()+9*3600000);return d.toISOString().slice(0,10);}
+function call(action, params){
+  var body = {action: action};
+  if (params) for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) body[k] = params[k];
+  return fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), redirect:'follow', credentials:'omit', cache:'no-store'})
+    .then(function(res){ if(!res.ok) throw new Error(NET_ERR); return res.text(); }, function(){ throw new Error(NET_ERR); })
+    .then(function(t){ var r; try{ r=JSON.parse(t); }catch(e){ throw new Error(NET_ERR); } if(!r||!r.ok) throw new Error((r&&r.error)||NET_ERR); return r.data; });
+}
+/* 「体調4・空腹感2／ひとこと」を読み戻します */
+function parseNote(n){
+  n=String(n||''); var o={c:0,h:0,memo:n};
+  var m=n.match(/^体調([1-5])・空腹感([1-5])(?:／([\s\S]*))?$/);
+  if(m){o.c=+m[1];o.h=+m[2];o.memo=m[3]||'';}
+  return o;
+}
+function buildNote(){var t='体調'+S.c+'・空腹感'+S.h;var m=String(S.memo||'').trim();return m?(t+'／'+m).slice(0,200):t;}
+function scale(key, list){
+  return '<div class="scale">'+list.map(function(x){return '<button type="button" class="'+(S[key]===x[0]?'on':'')+'" onclick="pick(\''+key+'\','+x[0]+')"><b>'+x[0]+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div>';
+}
+function keep(){var g=function(id){var e=document.getElementById(id);return e?e.value:null;};var v;
+  if((v=g('w'))!==null)S.w=v; if((v=g('f'))!==null)S.f=v; if((v=g('m'))!==null)S.memo=v;}
+function pick(k,v){keep();S[k]=v;ERR='';render();}
+function render(){
+  var el=document.getElementById('app');
+  if(DONE){
+    el.innerHTML='<div class="card done"><div class="big">✓</div><h1>記録しました</h1><p class="muted">'+esc(DONE)+'</p>'
+      +'<button class="pri" onclick="closeMe()">閉じる</button>'
+      +'<button class="ghost" onclick="DONE=null;render()">直す</button>'
+      +'<button class="ghost" onclick="location.href=\'https://liff.line.me/'+LIFF_ID+'?tab=weight\'">マイページで推移を見る</button></div>';
+    return;
+  }
+  var d=TODAY.split('-');
+  var h='<h1>おはようございます</h1><p class="muted" style="margin:0 0 12px">'+(+d[1])+'月'+(+d[2])+'日の朝の記録です（30秒で終わります）</p>'
+   +'<div class="card"><div class="grid2"><div><label class="q">体重</label><div class="num"><input id="w" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="00.0" value="'+esc(S.w)+'"><span>kg</span></div></div>'
+   +'<div><label class="q">体脂肪率 <span class="muted">（任意）</span></label><div class="num"><input id="f" type="number" inputmode="decimal" step="0.1" min="1" max="70" placeholder="00.0" value="'+esc(S.f)+'"><span>%</span></div></div></div></div>'
+   +'<div class="card"><label class="q">体調</label>'+scale('c',COND)+'</div>'
+   +'<div class="card"><label class="q">空腹感</label>'+scale('h',HUNG)+'</div>'
+   +'<div class="card"><label class="q">ひとこと <span class="muted">（任意）</span></label><textarea id="m" rows="2" maxlength="150" placeholder="例：よく眠れた／少し頭痛">'+esc(S.memo)+'</textarea></div>'
+   +(ERR?'<div class="err">'+esc(ERR)+'</div>':'')
+   +'<button class="pri" id="go" '+(BUSY?'disabled':'')+' onclick="save()">'+(BUSY?'記録しています…':'記録する')+'</button>';
+  el.innerHTML=h;
+}
+function save(){
+  keep(); ERR='';
+  var w=parseFloat(S.w), f=String(S.f).trim();
+  if(!(w>=20&&w<=300)){ERR='体重を入れてください（例：62.4）。';render();return;}
+  if(f!==''&&!(parseFloat(f)>=1&&parseFloat(f)<=70)){ERR='体脂肪率は 1〜70 の数字で入れてください（わからなければ空欄でOK）。';render();return;}
+  if(!S.c){ERR='体調を 1〜5 から選んでください。';render();return;}
+  if(!S.h){ERR='空腹感を 1〜5 から選んでください。';render();return;}
+  if(TOKEN==='demo'){DONE='（見た目の確認用：保存していません）'+buildNote();render();return;}
+  BUSY=true;render();
+  call('saveWeight',{token:TOKEN,f:{date:TODAY,weight:String(w),fat:f,note:buildNote()}}).then(function(r){
+    BUSY=false;var msg='体重 '+w+'kg'+(f?'・体脂肪率 '+f+'%':'')+'・体調 '+S.c+'・空腹感 '+S.h;
+    var tr=r&&r.weights&&r.weights.trend; if(tr&&tr.count>1&&tr.change!==''&&tr.change!=null)msg+='（はじめから '+(tr.change>0?'+':'')+tr.change+'kg）';
+    DONE=msg;render();window.scrollTo(0,0);
+  },function(e){BUSY=false;ERR=e.message||NET_ERR;render();});
+}
+function closeMe(){try{if(window.liff&&liff.isInClient()){liff.closeWindow();return;}}catch(e){}window.close();}
+function fail(m){document.getElementById('app').innerHTML='<div class="card center"><p>'+esc(m)+'</p></div>';}
+function prefill(me){
+  try{var list=(me&&me.weights&&(me.weights.recent||me.weights.entries))||[];
+    var t=list.filter(function(x){return x.date===TODAY;})[0];
+    if(t){S.w=String(t.weight==null?'':t.weight);S.f=String(t.fat==null?'':t.fat);var p=parseNote(t.note);S.c=p.c;S.h=p.h;S.memo=p.memo;}
+  }catch(e){}
+}
+function start(){
+  TODAY=jstToday();
+  if(/[?&]demo=1/.test(location.search)){TOKEN='demo';render();return;}   /* 見た目の確認用（保存はしません） */
+  if(!window.liff){fail(OPEN_ERR);return;}
+  liff.init({liffId:LIFF_ID}).then(function(){
+    if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}
+    var idt=liff.getIDToken();
+    if(!idt){fail('LINEの確認ができませんでした。許可の画面で同意してから、もう一度開いてください。');return;}
+    call('line',{id_token:idt,lite:true,tab:'weight'}).then(function(r){
+      r=r||{};
+      if(r.status!=='ok'||!r.token){fail('このLINEはまだお客様情報とつながっていません。うーじさんにご連絡ください。');return;}
+      TOKEN=r.token; if(r.me&&r.me.today&&/^\d{4}-\d{2}-\d{2}$/.test(r.me.today))TODAY=r.me.today;
+      prefill(r.me); render();
+    },function(e){fail(e.message||NET_ERR);});
+  },function(){fail(OPEN_ERR);});
+}
+start();
+</script>
+</body></html>
