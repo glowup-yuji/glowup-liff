@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GLOW UP. マイページ</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://static.liff.line.me" crossorigin>
+<style>
+:root{--gold:#b08d2e;--ink:#1d1b18;--muted:#6b655b;--line:#e6dfd0;--bg:#faf8f3}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;line-height:1.5}
+header{background:#0b0a08;color:#d4af37;text-align:center;padding:11px 12px 10px;font-family:Georgia,serif;letter-spacing:.2em;font-size:18px}
+header small{display:block;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;letter-spacing:0;font-size:12px;color:#cbb77a;margin-top:2px}
+.tabs{display:flex;gap:6px;padding:10px 14px 8px}
+.tabs button{flex:1;text-align:center;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 0;font:inherit;font-size:15px;font-weight:700;cursor:pointer;color:var(--ink)}
+.tabs button.on{background:#0b0a08;color:#fff;border-color:#0b0a08}
+main{padding:2px 14px 28px;max-width:520px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+h2{font-size:12px;color:var(--gold);margin:0 0 6px;letter-spacing:.06em;font-weight:700}
+.muted{color:var(--muted);font-size:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn,.ghost{display:block;width:100%;text-align:center;border-radius:12px;padding:12px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none}
+.btn{background:#0b0a08;color:#fff;border:0}
+.btn:disabled{opacity:.5}
+.ghost{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px;font-size:14px}
+.todo{background:#0b0a08;color:#fff;border:0;padding:16px 14px 14px;text-align:center}
+.todo .l{color:#d4af37;font-size:11px;letter-spacing:.12em;font-weight:700}
+.todo .txt{font-size:15.5px;font-weight:700;line-height:1.45;margin:8px 0 12px}
+.circs{display:flex;justify-content:space-around;padding:0 8px}
+.circs .c{text-align:center}
+.circs .n{font-size:11px;color:#d4af37;margin-bottom:4px}
+.ring{width:36px;height:36px;border-radius:50%;margin:0 auto 4px;box-sizing:border-box}
+.ring.on{background:#d4af37}
+.ring.off{border:2px dashed #8a7a4a;background:transparent}
+.circs .s{font-size:11px;color:#cbb77a}
+.stat{display:flex;gap:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:0;margin-bottom:8px;overflow:hidden}
+.stat>div{flex:1;padding:10px 8px;text-align:center}
+.stat>div+div{border-left:1px solid var(--line)}
+.stat .k{font-size:10.5px;color:var(--muted);font-weight:700}
+.stat .v{font-size:16px;font-weight:800;margin-top:1px}
+.stat .sub{font-size:11px;color:var(--muted)}
+.meals{display:flex;gap:6px;margin:4px 0 6px}
+.meals>div{flex:1;background:#faf6ea;border-radius:12px;padding:8px 4px;text-align:center}
+.meals .k{font-size:11px;color:var(--muted);font-weight:700}
+.meals .v{font-size:15px;font-weight:800;margin-top:1px}
+.meals .v.none{color:var(--muted);font-weight:700;font-size:13px}
+.meals .v.wait{color:#b08d2e}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.g3 a{display:block;background:#0b0a08;color:#fff;border-radius:12px;padding:14px 4px;text-align:center;font-weight:700;font-size:12.5px;line-height:1.35;text-decoration:none}
+.g3 a em{display:block;font-style:normal;color:#d4af37;font-size:10px;font-weight:700;letter-spacing:.04em;margin-bottom:2px}
+.goal{font-size:13.5px}
+.goal b{font-weight:800}
+.seg{display:flex;gap:4px}
+.seg button{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-weight:700;background:#fff;cursor:pointer}
+.seg button.on{background:#0b0a08;color:#fff;border-color:#0b0a08}
+.lg{display:flex;gap:12px;font-size:11.5px;color:var(--muted);margin:0 0 2px}
+.lg span::before{content:"";display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle;background:var(--c)}
+.wrap{position:relative}
+.tip{position:absolute;background:#0b0a08;color:#fff;font-size:11px;padding:5px 8px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);pointer-events:none;z-index:3}
+.tip:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#0b0a08;border-bottom:0}
+.fr{display:flex;gap:8px;margin:2px 0 6px}
+.fr>div{flex:1;background:#faf6ea;border-radius:10px;padding:6px;text-align:center}
+.fr .l{font-size:11px;color:var(--muted);font-weight:700}
+.fr .v{font-size:20px;font-weight:800}
+.fr .v small{font-size:12px;font-weight:700;margin-left:1px}
+.days{display:flex;gap:5px;overflow-x:auto;margin:4px 0 8px;-webkit-overflow-scrolling:touch}
+.days button{flex:1;min-width:42px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 0;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--ink)}
+.days button small{display:block;font-size:15px;font-weight:800}
+.days button.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+.times{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.times button{text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 0;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;color:var(--ink)}
+.times button.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+.kind{display:flex;gap:6px;margin:0 0 8px}
+.kind button{flex:1;text-align:center;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 0;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.kind button.on{background:#0b0a08;color:#fff;border-color:#0b0a08}
+.next{font-size:15px;font-weight:800}
+.err{color:#b3261e;font-size:13px;margin:8px 0}
+.ok{color:#1f7a3f;font-size:13px;margin:8px 0}
+.center{text-align:center;padding:40px 8px}
+.mealrow{display:flex;align-items:center;gap:8px;margin:8px 0}
+.mealrow b{width:2em}
+.mealrow input{font:inherit;flex:1;padding:8px;border:1px solid var(--line);border-radius:8px}
+.seg2{display:flex;gap:4px}
+.seg2 button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer}
+.seg2 button.on{background:#0b0a08;color:#fff}
+.seg2 button.on.no{background:#6b655b}
+label{display:block;font-weight:700;font-size:12px;margin:8px 0 4px}
+input,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.up{margin-top:8px}
+.bookrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.bookrow:last-child{border-bottom:0}
+</style>
+</head>
+<body>
+<header>GLOW UP.<small id="who">読み込み中…</small></header>
+<div class="tabs" id="tabs" hidden>
+  <button type="button" data-tab="kyou" class="on">きょう</button>
+  <button type="button" data-tab="graph">グラフ</button>
+  <button type="button" data-tab="book">予約</button>
+</div>
+<main id="app"><div class="center muted">開いています…</div></main>
+<script src="https://static.liff.line.me/liff/edge/2/sdk.js"></script>
+<script>
+var LIFF_ID = '2012605802-7XWt8wqw';
+var API_URL = 'https://script.google.com/macros/s/AKfycbytwXgcklFUqBaWNb2P67plc8RXNIUmHkgx6Ckzao75rlsbQpm8i9BlVioV43IEg3lM/exec';
+var PAGES = 'https://glowup-yuji.github.io/glowup-liff';
+var GUIDES = {
+  keto: PAGES + '/keto-guide.pdf',
+  road: PAGES + '/fasting-roadmap.pdf',
+  fastex: PAGES + '/guides/fast-ex.jpg'
+};
+var NET_ERR = '通信がうまくいきませんでした。電波のよいところで、もう一度開いてください。';
+var OPEN_ERR = 'LINEの確認ができませんでした。公式LINEのトークの「マイページ」から、もう一度開いてください。';
+var TOKEN = '', TAB = 'kyou', D = null, H = null, T = null, ERR = '', MSG = '';
+var ME = null, GOAL_OPEN = false, GR = 14, TIP = null;
+var BKIND = '', BDAY = '', PICK = null, BUSY = false;
+var MEALS3 = [['b','朝'],['l','昼'],['d','夕']];
+var WD = ['日','月','火','水','木','金','土'];
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function call(action, params){
+  var body = {action: action};
+  if (params) for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) body[k] = params[k];
+  return fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), redirect:'follow', credentials:'omit', cache:'no-store'})
+    .then(function(res){ if(!res.ok) throw new Error(NET_ERR); return res.text(); }, function(){ throw new Error(NET_ERR); })
+    .then(function(t){ var r; try{ r=JSON.parse(t); }catch(e){ throw new Error(NET_ERR); } if(!r||!r.ok) throw new Error((r&&r.error)||NET_ERR); return r.data; });
+}
+function n1(v){ var x=Number(v); return isFinite(x)?(Math.round(x*10)/10):null; }
+function chg(v){ if(v==null||v==='') return ''; var x=Number(v); if(!isFinite(x)) return ''; return (x>0?'+':'')+ (Math.round(x*10)/10); }
+function md(s){ var p=String(s||'').split('-'); if(p.length<3) return s||''; return Number(p[1])+'/'+Number(p[2]); }
+function mdw(s){ var p=String(s||'').split('-'); if(p.length<3) return s||''; var d=new Date(+p[0],+p[1]-1,+p[2]); return Number(p[1])+'/'+Number(p[2])+'('+WD[d.getDay()]+')'; }
+function todayOf(){ return (D&&D.today)||''; }
+function lastW(){
+  var w=D&&D.weights, list=(w&&(w.recent||w.entries||w.all))||[];
+  return list[0]||null;
+}
+function go(tab){ TAB=tab; ME=null; GOAL_OPEN=false; MSG=''; ERR=''; PICK=null; render(); window.scrollTo(0,0); }
+
+function todoView(){
+  var eat={b:false,l:true,d:true}, title='きょうのやること', text='まだ届いていません。夜の問いに答えると、ここに出ます。';
+  if(T&&T.enabled){
+    title='きょうのやること　・　'+(T.title||'');
+    text=T.text||text;
+    if(T.meals){ eat.b=T.meals.b==='eat'; eat.l=T.meals.l==='eat'; eat.d=T.meals.d==='eat'; }
+  }else if(D&&D.schedule&&D.schedule.todayPlan){
+    var p=D.schedule.todayPlan;
+    eat.b=!!(p.b&&p.b.s==='eat'); eat.l=!!(p.l&&p.l.s==='eat'); eat.d=!!(p.d&&p.d.s==='eat');
+    var bits=[];
+    [['b','朝'],['l','昼'],['d','夜']].forEach(function(m){ var x=p[m[0]]; if(x&&x.s) bits.push(m[1]+'：'+(x.s==='fast'?'なし':'あり')); });
+    if(D.schedule.todayText) text=D.schedule.todayText;
+    else if(bits.length) text=bits.join('　');
+  }
+  function circ(k,label){
+    var on=!!eat[k];
+    return '<div class="c"><div class="n">'+label+'</div><div class="ring '+(on?'on':'off')+'"></div><div class="s">'+(on?'あり':'なし')+'</div></div>';
+  }
+  return '<div class="card todo"><div class="l">'+esc(title)+'</div><div class="txt">'+esc(text).replace(/\n/g,'<br>')+'</div><div class="circs">'+circ('b','朝')+circ('l','昼')+circ('d','夜')+'</div></div>';
+}
+
+function mealCell(x){
+  if(!x||!x.s) return '<div class="v wait">未</div>';
+  if(x.s==='no') return '<div class="v none">なし</div>';
+  if(x.t) return '<div class="v">'+esc(x.t)+'</div>';
+  return '<div class="v wait">時間未</div>';
+}
+function todayMeal(){
+  var M=D&&D.meals, rec=M&&M.recent?M.recent[M.today]:null;
+  return rec||{b:{s:'',t:''},l:{s:'',t:''},d:{s:'',t:''}};
+}
+function openMeal(){
+  var r=todayMeal();
+  ME={date:todayOf(), note:r.note||'', b:{s:r.b&&r.b.s||'',t:r.b&&r.b.t||''}, l:{s:r.l&&r.l.s||'',t:r.l&&r.l.t||''}, d:{s:r.d&&r.d.s||'',t:r.d&&r.d.t||''}};
+  MSG=''; ERR=''; render();
+}
+function setMS(k,s){ if(!ME)return; ME[k].s=(ME[k].s===s?'':s); if(ME[k].s!=='yes') ME[k].t=''; render(); }
+function keepMeal(){ MEALS3.forEach(function(p){ var el=document.getElementById('mt_'+p[0]); if(el) ME[p[0]].t=el.value; }); }
+function saveMeal(){
+  if(!ME||BUSY)return;
+  keepMeal();
+  var miss=MEALS3.filter(function(p){ return ME[p[0]].s==='yes' && !String(ME[p[0]].t||'').trim(); })[0];
+  if(miss){ ERR=miss[1]+'を食べた時間を入れてください。'; render(); return; }
+  var any=MEALS3.some(function(p){ return ME[p[0]].s; });
+  if(!any){ ERR='朝・昼・夕の「なし／食べた」を選んでから、保存してください。'; render(); return; }
+  var f={date:ME.date, note:'', snacks:[]};
+  MEALS3.forEach(function(p){ f[p[0]]={s:ME[p[0]].s, t:ME[p[0]].s==='yes'?ME[p[0]].t:''}; });
+  BUSY=true; ERR=''; MSG=''; render();
+  call('saveMeal',{token:TOKEN,f:f}).then(function(r){
+    if(r&&r.meals) D.meals=r.meals;
+    ME=null; BUSY=false; MSG='記録しました。'; render();
+  }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+}
+
+function goalLine(g){
+  if(!g) return 'まだ書いていません';
+  var a=[];
+  if(g.weight!==''&&g.weight!=null) a.push(g.weight+'kg');
+  if(g.deadline) a.push(String(g.deadline).replace(/^\d{4}-/,function(m){return '';}).replace('-','/'));
+  return a.length?a.join('　／　'):(g.vision||g.goal1m||g.habit||'開いて見る');
+}
+function saveGoal(){
+  if(BUSY)return;
+  var gw=document.getElementById('g_w'), gd=document.getElementById('g_d'), gv=document.getElementById('g_v');
+  var f={};
+  if(D&&D.goal) for(var k in D.goal) f[k]=D.goal[k];
+  if(gw) f.weight=gw.value; if(gd) f.deadline=gd.value; if(gv) f.vision=gv.value;
+  BUSY=true; ERR=''; render();
+  call('saveGoal',{token:TOKEN,f:f}).then(function(r){
+    if(r&&r.goal) D.goal=r.goal;
+    BUSY=false; MSG='目標を保存しました。'; render();
+  }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+}
+
+function viewKyou(){
+  var w=lastW(), tr=(D.weights&&D.weights.trend)||{}, z=D.zoom||{}, g=D.goal||{};
+  var h=todoView();
+  h+='<div class="stat">';
+  h+='<div><div class="k">体重</div><div class="v">'+(w&&w.weight!=null&&w.weight!==''?esc(w.weight)+' kg':'—')+'</div><div class="sub">'+(tr.change!=null&&tr.change!==''?'開始 '+esc(chg(tr.change))+'kg':'記録は「記録」から')+'</div></div>';
+  h+='<div><div class="k">体脂肪</div><div class="v">'+(w&&w.fat!==''&&w.fat!=null?esc(w.fat)+' %':'—')+'</div><div class="sub">'+(tr.fatChange!==''&&tr.fatChange!=null?'開始 '+esc(chg(tr.fatChange))+'%':'　')+'</div></div>';
+  h+='<div><div class="k">Zoom</div><div class="v">'+(z.eligible?('残り '+(z.left!=null?z.left:'—')+'回'):'—')+'</div><div class="sub">'+(z.next?('次回 '+esc(String(z.next).replace(/^\d{4}年/,'').replace(/ /,''))):'予約は「予約」から')+'</div></div>';
+  h+='</div>';
+  var rec=todayMeal();
+  h+='<div class="card"><div class="row"><h2>きょうの食事</h2><span class="muted">写真はトークへ</span></div>';
+  if(!ME){
+    h+='<div class="meals"><div><div class="k">朝</div>'+mealCell(rec.b)+'</div><div><div class="k">昼</div>'+mealCell(rec.l)+'</div><div><div class="k">夕</div>'+mealCell(rec.d)+'</div></div>';
+    h+='<button type="button" class="ghost" onclick="openMeal()">写真がないとき、時間だけ入れる</button>';
+  }else{
+    MEALS3.forEach(function(p){
+      var x=ME[p[0]];
+      h+='<div class="mealrow"><b>'+p[1]+'</b><div class="seg2">';
+      h+='<button type="button" class="no '+(x.s==='no'?'on no':'')+'" onclick="setMS(\''+p[0]+'\',\'no\')">なし</button>';
+      h+='<button type="button" class="'+(x.s==='yes'?'on':'')+'" onclick="setMS(\''+p[0]+'\',\'yes\')">食べた</button></div>';
+      if(x.s==='yes') h+='<input id="mt_'+p[0]+'" type="time" value="'+esc(x.t)+'">';
+      h+='</div>';
+    });
+    h+='<button type="button" class="btn up" onclick="saveMeal()" '+(BUSY?'disabled':'')+'>この時間で記録する</button>';
+    h+='<button type="button" class="ghost up" onclick="ME=null;ERR=\'\';render()">やめる</button>';
+  }
+  h+='</div>';
+  h+='<div class="card"><h2>ガイド</h2><div class="g3">';
+  h+='<a href="'+esc(GUIDES.keto)+'" target="_blank" rel="noopener"><em>PDF</em>食事ガイド</a>';
+  h+='<a href="'+esc(GUIDES.road)+'" target="_blank" rel="noopener"><em>PDF</em>進め方</a>';
+  h+='<a href="'+esc(GUIDES.fastex)+'" target="_blank" rel="noopener"><em>画像</em>FAST例</a>';
+  h+='</div></div>';
+  h+='<div class="card">';
+  if(!GOAL_OPEN){
+    h+='<div class="row goal"><span><b>目標</b>　'+esc(goalLine(g))+'</span><button type="button" class="ghost" style="width:auto;padding:4px 10px" onclick="GOAL_OPEN=true;render()">開く</button></div>';
+  }else{
+    h+='<div class="row"><h2 style="margin:0">目標</h2><button type="button" class="ghost" style="width:auto;padding:4px 10px" onclick="GOAL_OPEN=false;render()">閉じる</button></div>';
+    h+='<label>目標の体重（kg）</label><input id="g_w" inputmode="decimal" value="'+esc(g.weight==null?'':g.weight)+'">';
+    h+='<label>いつまでに</label><input id="g_d" placeholder="例：2027-02-28" value="'+esc(g.deadline||'')+'">';
+    h+='<label>なりたい姿</label><textarea id="g_v" rows="3">'+esc(g.vision||'')+'</textarea>';
+    h+='<button type="button" class="btn up" onclick="saveGoal()" '+(BUSY?'disabled':'')+'>保存する</button>';
+  }
+  h+='</div>';
+  return h;
+}
+
+function seriesRange(n){
+  var s=(H&&H.series)||[];
+  if(!n) return s.slice();
+  return s.slice(-n);
+}
+function fastRange(n){
+  var days=(H&&H.days)||[];
+  var by={};
+  days.forEach(function(d){ by[d.date]=d; });
+  var s=seriesRange(n);
+  var keys=s.length?s.map(function(e){return e.date;}):days.slice(0,n||14).map(function(d){return d.date;}).reverse();
+  if(!s.length && n) keys=days.slice(0,n).map(function(d){return d.date;}).reverse();
+  if(!keys.length){
+    var all=days.slice().reverse();
+    keys=n?all.slice(-n).map(function(d){return d.date;}):all.map(function(d){return d.date;});
+  }
+  return keys.map(function(k){ var d=by[k]||{}; return {date:k, fast:d.fast, meals:d.mealTotal||d.mealMain||0}; });
+}
+function yRange(arr, pad){
+  var a=arr.filter(function(v){return v!=null&&isFinite(v);});
+  if(!a.length) return [0,1];
+  var mn=Math.min.apply(null,a), mx=Math.max.apply(null,a);
+  if(mn===mx){ mn-=pad; mx+=pad; }
+  else { var d=(mx-mn)*0.15; mn-=d; mx+=d; }
+  return [Math.floor(mn*10)/10, Math.ceil(mx*10)/10];
+}
+function lineSvg(rows){
+  var W=rows.map(function(e){return n1(e.weight);}), F=rows.map(function(e){return e.fat===''||e.fat==null?null:n1(e.fat);});
+  var w=330,h=148,pl=30,pr=30,pt=10,pb=20,iw=w-pl-pr,ih=h-pt-pb;
+  var rw=yRange(W,0.4), rf=yRange(F.filter(function(v){return v!=null;}),0.3);
+  var n=Math.max(rows.length,2);
+  function X(i){return pl+iw*i/(n-1);}
+  function Y(v,r){return pt+ih*(1-(v-r[0])/(r[1]-r[0]||1));}
+  var s='<svg viewBox="0 0 '+w+' '+h+'" width="100%">';
+  for(var g=0;g<=3;g++){var y=pt+ih*g/3;s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#eee6d6"/>';}
+  function poly(vals,c,r){
+    var pts=[], dots='';
+    vals.forEach(function(v,i){ if(v==null) return; pts.push(X(i)+','+Y(v,r)); dots+='<circle cx="'+X(i)+'" cy="'+Y(v,r)+'" r="'+(i===vals.length-1?4:2.3)+'" fill="'+c+'"/>'; });
+    if(pts.length>1) s+='<polyline fill="none" stroke="'+c+'" stroke-width="2.2" points="'+pts.join(' ')+'"/>';
+    s+=dots;
+  }
+  poly(W,'#b08d2e',rw);
+  if(F.some(function(v){return v!=null;})) poly(F,'#6b8fb3',rf);
+  function axis(r,c,side){
+    var x=side==='l'?pl-4:w-pr+4, a=side==='l'?'end':'start';
+    [r[1],(r[0]+r[1])/2,r[0]].forEach(function(v,j){ s+='<text x="'+x+'" y="'+(pt+ih*j/2+4)+'" font-size="9" fill="'+c+'" text-anchor="'+a+'">'+Number(v).toFixed(1)+'</text>'; });
+  }
+  axis(rw,'#b08d2e','l');
+  if(F.some(function(v){return v!=null;})) axis(rf,'#6b8fb3','r');
+  var ticks=[0, Math.floor((n-1)/3), Math.floor((n-1)*2/3), n-1].filter(function(v,i,a){return a.indexOf(v)===i;});
+  ticks.forEach(function(i){ if(rows[i]) s+='<text x="'+X(i)+'" y="'+(h-4)+'" font-size="9" fill="#6b655b" text-anchor="middle">'+esc(md(rows[i].date))+'</text>'; });
+  rows.forEach(function(e,i){
+    s+='<rect x="'+(X(i)-iw/n/2)+'" y="'+pt+'" width="'+(iw/Math.max(n-1,1))+'" height="'+ih+'" fill="transparent" data-i="'+i+'" style="cursor:pointer"/>';
+  });
+  return s+'</svg>';
+}
+function barSvg(rows){
+  var w=330,h=118,pl=24,pr=8,pt=6,pb=18,iw=w-pl-pr,ih=h-pt-pb,mx=24,n=Math.max(rows.length,1),bw=iw/n*0.62;
+  var s='<svg viewBox="0 0 '+w+' '+h+'" width="100%">';
+  [0,12,24].forEach(function(v){ var y=pt+ih*(1-v/mx); s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#eee6d6"/><text x="'+(pl-4)+'" y="'+(y+3)+'" font-size="9" fill="#6b655b" text-anchor="end">'+v+'h</text>'; });
+  rows.forEach(function(e,i){
+    var v=e.fast==null?0:Number(e.fast);
+    if(!isFinite(v)||v<=0) return;
+    if(v>24) v=24;
+    var x=pl+iw*(i+0.5)/n-bw/2, y=pt+ih*(1-v/mx);
+    s+='<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+(pt+ih-y)+'" rx="2" fill="#b08d2e"/>';
+  });
+  var ticks=[0, Math.floor((n-1)/3), Math.floor((n-1)*2/3), n-1].filter(function(v,i,a){return a.indexOf(v)===i;});
+  ticks.forEach(function(i){ if(rows[i]) s+='<text x="'+(pl+iw*(i+0.5)/n)+'" y="'+(h-4)+'" font-size="9" fill="#6b655b" text-anchor="middle">'+esc(md(rows[i].date))+'</text>'; });
+  return s+'</svg>';
+}
+function meal7(){
+  var days=(H&&H.days)||[];
+  var today=todayOf();
+  function sum(from,to){
+    var n=0,c=0;
+    days.forEach(function(d){ if(d.date>=from&&d.date<=to){ n+=Number(d.mealTotal||d.mealMain||0)||0; c++; } });
+    return n;
+  }
+  function add(ymd,k){
+    var p=String(ymd).split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]); d.setDate(d.getDate()+k);
+    return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  }
+  if(!today) return null;
+  var a=sum(add(today,-6),today), b=sum(add(today,-13),add(today,-7));
+  return {now:a, prev:b, diff:a-b};
+}
+function bindTip(){
+  var box=document.getElementById('c1'); if(!box) return;
+  var rows=seriesRange(GR);
+  box.querySelectorAll('rect[data-i]').forEach(function(el){
+    el.addEventListener('click',function(){
+      var i=+el.getAttribute('data-i'); var e=rows[i]; if(!e) return;
+      TIP={i:i, text:mdw(e.date)+'　'+(e.weight!=null&&e.weight!==''?e.weight+'kg':'—')+(e.fat!==''&&e.fat!=null?'　'+e.fat+'%':'')};
+      var n=Math.max(rows.length,2), pl=30, pr=30, iw=330-pl-pr, left=(pl+iw*i/(n-1))/330*100;
+      TIP.left=left+'%';
+      render();
+    });
+  });
+}
+function viewGraph(){
+  if(!H) return '<div class="card muted">グラフを読み込んでいます…</div>';
+  var rows=seriesRange(GR);
+  var fas=fastRange(GR);
+  var nums=fas.map(function(e){return e.fast;}).filter(function(v){return v!=null&&isFinite(v)&&v>0;});
+  var avg=nums.length?(Math.round(nums.reduce(function(a,b){return a+b;},0)/nums.length*10)/10):null;
+  var mx=nums.length?Math.round(Math.max.apply(null,nums)*10)/10:null;
+  var tr=(D.weights&&D.weights.trend)||{};
+  var h='<div class="card"><div class="row"><h2>体重・体脂肪</h2><div class="seg">';
+  [[14,'2週間'],[30,'1ヶ月'],[0,'全期間']].forEach(function(x){ h+='<button type="button" class="'+(GR===x[0]?'on':'')+'" onclick="GR='+x[0]+';TIP=null;render()">'+x[1]+'</button>'; });
+  h+='</div></div><div class="lg"><span style="--c:#b08d2e">体重 kg</span><span style="--c:#6b8fb3">体脂肪 %</span></div>';
+  h+='<div class="wrap" id="c1">'+lineSvg(rows);
+  if(TIP) h+='<div class="tip" style="left:'+esc(TIP.left)+';top:36px">'+esc(TIP.text)+'</div>';
+  h+='</div><div class="muted">開始から '+(tr.change!=null&&tr.change!==''?esc(chg(tr.change))+'kg':'—')+(tr.fatChange!==''&&tr.fatChange!=null?' ／ 体脂肪 '+esc(chg(tr.fatChange))+'%':'')+'　（点を押すと数字）</div></div>';
+  h+='<div class="card"><div class="row"><h2>ファスティング時間</h2><span class="muted">食事の記録から　0〜24時間</span></div>';
+  h+='<div class="fr"><div><div class="l">平均</div><div class="v">'+(avg!=null?avg+'<small>h</small>':'—')+'</div></div><div><div class="l">最長</div><div class="v">'+(mx!=null?mx+'<small>h</small>':'—')+'</div></div></div>';
+  h+='<div id="c3">'+barSvg(fas)+'</div></div>';
+  var m=meal7();
+  if(m){
+    h+='<div class="card"><div class="row"><span><b>直近7日の食事</b>　'+m.now+'回</span><span class="muted">前の7日より '+(m.diff>0?'+':'')+m.diff+'回</span></div></div>';
+  }
+  return h;
+}
+
+function kinds(){
+  var k=[], z=D.zoom||{};
+  if(D.canBook) k.push('パーソナル');
+  if(z.eligible) k.push('Zoom面談');
+  return k;
+}
+function slotsOf(){
+  var z=D.zoom||{};
+  return BKIND==='Zoom面談'?(z.slots||[]):(D.slots||[]);
+}
+function dayKeys(list){
+  var o=[], seen={};
+  list.forEach(function(s){ if(!seen[s.day]){ seen[s.day]=1; o.push(s.day); } });
+  return o.slice(0,14);
+}
+function timesOf(day){
+  return slotsOf().filter(function(s){ return s.day===day; });
+}
+function personalLeft(){
+  var n=0, cs=D.contracts||[];
+  cs.forEach(function(k){ if(k&&k.left&&k.paid!=='申込') n+=Number(k.left)||0; });
+  return n;
+}
+function nextBook(){
+  var u=(D.upcoming||[])[0];
+  return u||null;
+}
+function selKind(k){ BKIND=k; BDAY=''; PICK=null; render(); }
+function selDay(d){ BDAY=d; PICK=null; render(); }
+function selT(ms){ PICK=slotsOf().filter(function(s){return String(s.ms)===String(ms);})[0]||null; render(); }
+function doBook(){
+  if(!PICK||BUSY)return;
+  BUSY=true; ERR=''; MSG=''; render();
+  call('book',{token:TOKEN, ms:PICK.ms, kind:BKIND}).then(function(){
+    return Promise.all([call('me',{token:TOKEN,lite:false}), call('slots',{token:TOKEN}).catch(function(){return null;})]);
+  }).then(function(arr){
+    D=arr[0]||D; BUSY=false; PICK=null; MSG='ご予約を受け付けました。'; render();
+  }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+}
+function cancelB(id){
+  if(BUSY)return;
+  if(!confirm('この予約をキャンセルしますか？')) return;
+  BUSY=true; ERR=''; MSG=''; render();
+  call('cancel',{token:TOKEN, bookingId:id}).then(function(){ return call('me',{token:TOKEN,lite:false}); }).then(function(me){
+    D=me; BUSY=false; MSG='キャンセルしました。'; render();
+  }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+}
+function viewBook(){
+  var z=D.zoom||{}, nx=nextBook(), ks=kinds();
+  if(!BKIND||ks.indexOf(BKIND)<0) BKIND=ks[0]||'';
+  var h='<div class="stat">';
+  h+='<div><div class="k">次回</div><div class="v" style="font-size:13px">'+(nx?esc(nx.label||''):'未定')+'</div><div class="sub">'+(nx?esc(nx.kind||''):'　')+'</div></div>';
+  h+='<div><div class="k">パーソナル</div><div class="v">残り '+personalLeft()+'回</div><div class="sub">　</div></div>';
+  h+='<div><div class="k">Zoom</div><div class="v">'+(z.eligible?('残り '+(z.left!=null?z.left:'—')+'回'):'—')+'</div><div class="sub">'+(z.next?'次回あり':'　')+'</div></div>';
+  h+='</div>';
+  if((D.upcoming||[]).length){
+    h+='<div class="card"><h2>入っている予約</h2>';
+    D.upcoming.forEach(function(b){
+      h+='<div class="bookrow"><div><b>'+esc(b.label)+'</b><div class="muted">'+esc(b.kind||b.plan||'')+'</div></div>'+(b.cancelable?'<button type="button" class="ghost" style="width:auto;padding:6px 10px" onclick="cancelB(\''+esc(b.id)+'\')">キャンセル</button>':'')+'</div>';
+    });
+    h+='</div>';
+  }
+  h+='<div class="card"><h2>予約する</h2>';
+  if(!ks.length){ h+='<div class="muted">いま予約できるプランがありません。公式LINEでご相談ください。</div></div>'; return h; }
+  if(ks.length>1){ h+='<div class="kind">'; ks.forEach(function(k){ h+='<button type="button" class="'+(BKIND===k?'on':'')+'" onclick="selKind(\''+k+'\')">'+esc(k)+'</button>'; }); h+='</div>'; }
+  var SL=slotsOf(), days=dayKeys(SL);
+  if(!BDAY||days.indexOf(BDAY)<0) BDAY=days[0]||'';
+  if(!days.length){ h+='<div class="muted">今予約できる枠がありません。ご希望の日時がないときは、公式LINEでご相談ください。</div></div>'; return h; }
+  h+='<div class="days">';
+  days.forEach(function(d){ var num=String(d).replace(/^.*(\d{1,2})\(.+$/,'$1'); if(num===d) num=d; h+='<button type="button" class="'+(BDAY===d?'on':'')+'" onclick="selDay(\''+String(d).replace(/'/g,'')+'\')">'+esc(String(d).replace(/\d+月/,'').replace(/日/,''))+'</button>'; });
+  h+='</div><div class="times">';
+  timesOf(BDAY).forEach(function(s){ h+='<button type="button" class="'+(PICK&&String(PICK.ms)===String(s.ms)?'on':'')+'" onclick="selT(\''+s.ms+'\')">'+esc(s.time)+'</button>'; });
+  h+='</div>';
+  if(PICK) h+='<button type="button" class="btn up" onclick="doBook()" '+(BUSY?'disabled':'')+'>'+esc(PICK.day)+' '+esc(PICK.time)+' で予約する</button>';
+  h+='</div>';
+  return h;
+}
+
+function render(){
+  var who=document.getElementById('who');
+  var tabs=document.getElementById('tabs');
+  var app=document.getElementById('app');
+  if(D&&D.name) who.textContent=D.name+' 様';
+  if(!D){ tabs.hidden=true; app.innerHTML='<div class="center muted">'+(ERR?('<div class="err">'+esc(ERR)+'</div><button class="ghost" onclick="boot()">もう一度開く</button>'):'開いています…')+'</div>'; return; }
+  tabs.hidden=false;
+  Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){ b.className=b.getAttribute('data-tab')===TAB?'on':''; });
+  var html='';
+  if(TAB==='graph') html=viewGraph();
+  else if(TAB==='book') html=viewBook();
+  else html=viewKyou();
+  if(MSG) html='<div class="ok">'+esc(MSG)+'</div>'+html;
+  if(ERR) html='<div class="err">'+esc(ERR)+'</div>'+html;
+  app.innerHTML=html;
+  if(TAB==='graph') bindTip();
+}
+
+function boot(){
+  ERR=''; MSG=''; render();
+  var ready=Promise.resolve();
+  if(typeof liff!=='undefined'){
+    ready=liff.init({liffId:LIFF_ID}).then(function(){
+      if(!liff.isLoggedIn()){ liff.login(); throw new Error('login'); }
+      return liff.getIDToken()||'';
+    });
+  }else{
+    ready=Promise.reject(new Error(OPEN_ERR));
+  }
+  ready.then(function(idToken){
+    if(!idToken) throw new Error(OPEN_ERR);
+    return call('line',{id_token:idToken});
+  }).then(function(login){
+    if(!login||login.status!=='ok'||!login.token){
+      throw new Error(login&&login.status==='enroll'?'入会のお申し込みは、公式LINEの「初めての方」からお願いします。':OPEN_ERR);
+    }
+    TOKEN=login.token;
+    D=login.me||null;
+    return Promise.all([
+      D?Promise.resolve(D):call('me',{token:TOKEN,lite:false}),
+      call('history',{token:TOKEN}).catch(function(){return null;}),
+      call('trialToday',{token:TOKEN}).catch(function(){return null;})
+    ]);
+  }).then(function(arr){
+    D=arr[0]; H=arr[1]; T=arr[2];
+    if(D&&D.slots==null){
+      return call('slots',{token:TOKEN}).then(function(s){
+        if(s){ D.slots=s.slots||s||D.slots; if(D.zoom&&s.zoomSlots) D.zoom.slots=s.zoomSlots; }
+      }).catch(function(){}).then(function(){});
+    }
+  }).then(function(){ render(); }).catch(function(e){
+    if(String(e&&e.message)==='login') return;
+    ERR=e.message||OPEN_ERR; render();
+  });
+}
+document.getElementById('tabs').addEventListener('click',function(ev){
+  var b=ev.target.closest('button'); if(!b) return; go(b.getAttribute('data-tab'));
+});
+boot();
+</script>
+</body>
+</html>
