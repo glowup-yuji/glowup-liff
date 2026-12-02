@@ -331,7 +331,7 @@ function viewBook(){
   var h='<h2>ご契約中のプラン</h2>';
   if(!D.contracts.length) h+='<div class="card muted">ご契約中のプランはありません。</div>';
   D.contracts.forEach(function(k){
-    if(k.paid==='申込み中'){h+='<div class="card ref"><div class="row"><b>'+esc(k.plan)+'</b><span class="muted">お申し込み受付中</span></div><div class="muted">うーじさんから公式LINEでご連絡します。開始日はそのときに決めます。</div></div>';return;}
+    if(k.paid==='申込み中'){h+='<div class="card ref"><div class="row"><b>'+esc(k.plan)+'</b><span class="muted">お申し込み受付中</span></div><div class="muted">GLOW UP.から公式LINEでご連絡します。開始日はそのときに決めます。</div></div>';return;}
     h+='<div class="card"><div class="row"><b>'+esc(k.plan)+'</b></div><div class="muted">'+esc(k.period)+'</div>';
     if(k.zoom){var zz=D.zoom||{};h+='<div style="margin-top:6px"><span class="tag zoom">Zoom面談</span>'+(zz.eligible?'あと <b>'+zz.left+'</b> 回（月'+k.zoom+'回・くり越しOK・全'+zz.total+'回）':'月'+k.zoom+'回つき')+'</div>';}
     if(k.total){var p=Math.round(k.used/k.total*100);h+='<div class="row" style="margin-top:6px"><span>残り</span><span><span class="big">'+k.left+'</span> 回 / 全'+k.total+'回</span></div><div class="bar"><i style="width:'+p+'%"></i></div>';}
@@ -408,8 +408,8 @@ function viewEnroll(){
   if(ES.step==='confirm')return viewEnrollConfirm();
   var f=ES.f, sel=ePlan(), h='';
   h+='<p class="muted">ご希望のプランを選んで、お名前と連絡先を入れてください。この画面でお支払いが発生することはありません。</p>';
-  if(E.guest)h+='<div class="card ref" style="font-size:13px">すでにお申し込み済みの方、通っている方は、うーじさんから公式LINEで届いた<b>専用リンク</b>を1回開いてください。LINEと連携され、予約や体重の画面が使えるようになります。</div>';
-  if(E.pending&&E.pending.length)h+='<div class="card ref" style="font-size:13px">お申し込み受付中：'+esc(E.pending.join('、'))+'<br>うーじさんからのご連絡をお待ちください。</div>';
+  if(E.guest)h+='<div class="card ref" style="font-size:13px">すでにお申し込み済みの方、通っている方は、GLOW UP.から公式LINEで届いた<b>専用リンク</b>を1回開いてください。LINEと連携され、予約や体重の画面が使えるようになります。</div>';
+  if(E.pending&&E.pending.length)h+='<div class="card ref" style="font-size:13px">お申し込み受付中：'+esc(E.pending.join('、'))+'<br>GLOW UP.からのご連絡をお待ちください。</div>';
   h+=monitorBanner();
   var kinds=[];E.plans.forEach(function(p){if(kinds.indexOf(p.kind)<0)kinds.push(p.kind);});
   if(!E.plans.length)h+='<div class="card muted">今お申し込みできるプランがありません。公式LINEでご相談ください。</div>';
@@ -537,7 +537,7 @@ function viewGoal(){
   h+='<label>3ヶ月後の目標</label><textarea id="g_3" rows="2">'+esc(g.goal3m)+'</textarea>';
   h+='<label>1ヶ月目の目標</label><textarea id="g_1" rows="2">'+esc(g.goal1m)+'</textarea>';
   h+='<label>生活で変えること</label><textarea id="g_h" rows="2" placeholder="食事・睡眠・運動など、自分でやれそうなこと">'+esc(g.habit)+'</textarea>';
-  h+='<label>体の悩み・既往歴</label><textarea id="g_c" rows="2" placeholder="うーじさんに伝えておきたいことがあれば">'+esc(g.concern)+'</textarea>';
+  h+='<label>体の悩み・既往歴</label><textarea id="g_c" rows="2" placeholder="GLOW UP.に伝えておきたいことがあれば">'+esc(g.concern)+'</textarea>';
   h+='<label>メモ</label><textarea id="g_m" rows="2">'+esc(g.memo)+'</textarea>';
   if(g.updated)h+='<p class="muted">最終更新：'+esc(g.updated)+'</p>';
   h+='<div style="margin-top:12px"><button class="pri" id="g_go" onclick="saveGoal()">目標を保存する</button></div><div id="g_msg"></div></div>';
@@ -1137,7 +1137,7 @@ function showUnlinked(formUrl){
   document.getElementById('flash').innerHTML='';
   document.getElementById('app').innerHTML='<div style="text-align:center;padding:12px 4px">'
     +'<p>まだ、このLINEとお客様情報の連携ができていません。</p>'
-    +'<p>うーじさんから公式LINEで届いた専用リンクを、このLINEの中で1回開いてください。それ以降は、トーク画面の「予約」や「マイページ」から使えるようになります。</p>'
+    +'<p>GLOW UP.から公式LINEで届いた専用リンクを、このLINEの中で1回開いてください。それ以降は、トーク画面の「予約」や「マイページ」から使えるようになります。</p>'
     +'<p style="margin-top:28px">まだ入会前の方は、こちらからお申し込みください。</p>'
     +'<p><a href="'+esc(f)+'" target="_blank" style="display:inline-block;background:#0b0a08;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:700">入会の申し込みへ</a></p>'
     +'</div>';

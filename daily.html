@@ -117,7 +117,7 @@ function lineLogin(force){
     if(!force && c.token && sub && c.sub===sub){ call('ping').catch(function(){}); return {token:c.token, sub:sub, cached:true}; }
     return call('line',{id_token:idt,lite:true,tab:'weight'}).then(function(r){
       r=r||{};
-      if(r.status!=='ok'||!r.token){ var e=new Error('このLINEはまだお客様情報とつながっていません。うーじさんにご連絡ください。'); e.fatal=true; throw e; }
+      if(r.status!=='ok'||!r.token){ var e=new Error('このLINEはまだお客様情報とつながっていません。GLOW UP.にご連絡ください。'); e.fatal=true; throw e; }
       var c2=load(); c2.token=r.token; c2.sub=sub; store(c2);
       prefillServer(r.me);
       return {token:r.token, sub:sub};
