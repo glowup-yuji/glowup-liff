@@ -378,7 +378,7 @@ function viewBook(){
   return h;
 }
 /* ---------- 入会・プランのお申し込み ---------- */
-var COND = [['program','GLOW UP.の3ヶ月プログラムを修了した'],['pitin','PIT INのサイクルファスティングを3ヶ月受けた'],['none','どちらでもない・相談したい']];
+var COND = [['program','GLOW UP.の3ヶ月プログラムを修了した'],['none','どちらでもない・相談したい']];
 function openApply(){ES={step:'form',f:{}};E=null;tab='申込み';render();window.scrollTo(0,0);}
 function backHome(){ES={step:'form',f:{}};E=null;go('予約');window.scrollTo(0,0);}
 function toGoal(){ES={step:'form',f:{}};go('目標');window.scrollTo(0,0);}
@@ -388,7 +388,7 @@ function loadEnroll(){
   .withFailureHandler(function(e){eLoading=false;fail(e);}).api_enrollInfo(TOKEN,TICKET);
 }
 function ePlan(){if(!E)return null;return E.plans.filter(function(p){return p.id===ES.f.plan;})[0]||null;}
-function condLabel(k){var x=COND.filter(function(c){return c[0]===k;})[0];return x?x[1]:'';}
+function condLabel(k){var x=COND.filter(function(c){return c[0]===k;})[0];return x?x[1]:(k==='pitin'?'以前の継続条件':'');}
 function kindLabel(k){return k==='オンライン'?'オンライン食事サポート':(k==='パーソナル'?'パーソナルトレーニング（食事サポート付き）':(k==='会員'?'卒業生の方':(k||'その他')));}
 function eget(id){var el=document.getElementById(id);return el?el.value:null;}
 function collect(){
@@ -432,7 +432,7 @@ function viewEnroll(){
     h+='<p class="muted" style="margin:4px 0 0;font-size:12.5px">振込手数料はお客様のご負担です。</p></div>';
   }
   if(sel&&sel.cont){
-    h+='<div class="card ref"><b>継続プランについて</b><p class="muted" style="margin:4px 0 8px">継続プランは、ふだんはGLOW UP.の3ヶ月プログラムを終えた方が対象です。PIT INのサイクルファスティングを3ヶ月受けた方は、3ヶ月プログラムなしで継続プランから始められます。</p>';
+    h+='<div class="card ref"><b>継続プランについて</b><p class="muted" style="margin:4px 0 8px">継続プランは、ふだんはGLOW UP.の3ヶ月プログラムを終えた方が対象です。</p>';
     COND.forEach(function(c){h+='<label class="chk"><input type="radio" name="e_cond" value="'+c[0]+'"'+(f.cond===c[0]?' checked':'')+' onchange="selCond(this)">'+esc(c[1])+'</label>';});
     h+='</div>';
   }
