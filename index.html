@@ -1,4 +1,17 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8">
+<script>
+/* v2=1 のときだけ新しいマイページへ。お客様の通常表示は変えない */
+(function(){
+  try {
+    var q = location.search || '';
+    var st = '';
+    try { st = new URLSearchParams(q).get('liff.state') || ''; } catch (e) {}
+    var hit = /(?:^|[?&])v2=1(?:&|$)/.test(q) || /(?:^|[?&])v2=1(?:&|$)/.test(st) || /(^|[?&#/])v2=1([?&#]|$)/.test(st);
+    if (!hit) return;
+    location.replace('mypage-v2.html' + q + (location.hash || ''));
+  } catch (e) {}
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GLOW UP. ご予約</title>
 <link rel="preconnect" href="https://script.google.com">
