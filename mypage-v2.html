@@ -64,9 +64,10 @@ h2{font-size:12px;color:var(--gold);margin:0 0 6px;letter-spacing:.06em;font-wei
 .fr .l{font-size:11px;color:var(--muted);font-weight:700}
 .fr .v{font-size:20px;font-weight:800}
 .fr .v small{font-size:12px;font-weight:700;margin-left:1px}
-.days{display:flex;gap:5px;overflow-x:auto;margin:4px 0 8px;-webkit-overflow-scrolling:touch}
-.days button{flex:1;min-width:42px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 0;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--ink)}
-.days button small{display:block;font-size:15px;font-weight:800}
+.days{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:4px 0 8px;-webkit-overflow-scrolling:touch}
+.days button{flex:0 0 auto;min-width:56px;box-sizing:border-box;text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;white-space:normal;line-height:1.15;overflow:visible;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+.days button .d,.days button small{display:block;text-align:center;white-space:nowrap}
+.days button small{font-size:11px;font-weight:700;margin-top:1px}
 .days button.on{background:var(--gold);color:#fff;border-color:var(--gold)}
 .times{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .times button{text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 0;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;color:var(--ink)}
@@ -135,7 +136,7 @@ function lastW(){
   var w=D&&D.weights, list=(w&&(w.recent||w.entries||w.all))||[];
   return list[0]||null;
 }
-function go(tab){ TAB=tab; ME=null; GOAL_OPEN=false; MSG=''; ERR=''; PICK=null; render(); window.scrollTo(0,0); }
+function go(tab){ TAB=tab; ME=null; GOAL_OPEN=false; MSG=''; ERR=''; PICK=null; if(tab==='book') loadSlots(); render(); window.scrollTo(0,0); }
 
 function todoView(){
   var eat={b:false,l:true,d:true}, title='きょうのやること', text='まだ届いていません。夜の問いに答えると、ここに出ます。';
@@ -214,6 +215,7 @@ function saveGoal(){
 function viewKyou(){
   var w=lastW(), tr=(D.weights&&D.weights.trend)||{}, z=D.zoom||{}, g=D.goal||{};
   var h=todoView();
+  if(PENDING.t && !T) h+='<p class="muted" style="margin:0 0 8px">読み込み中</p>';
   h+='<div class="stat">';
   h+='<div><div class="k">体重</div><div class="v">'+(w&&w.weight!=null&&w.weight!==''?esc(w.weight)+' kg':'—')+'</div><div class="sub">'+(tr.change!=null&&tr.change!==''?'開始 '+esc(chg(tr.change))+'kg':'記録は「記録」から')+'</div></div>';
   h+='<div><div class="k">体脂肪</div><div class="v">'+(w&&w.fat!==''&&w.fat!=null?esc(w.fat)+' %':'—')+'</div><div class="sub">'+(tr.fatChange!==''&&tr.fatChange!=null?'開始 '+esc(chg(tr.fatChange))+'%':'　')+'</div></div>';
@@ -357,7 +359,7 @@ function bindTip(){
   });
 }
 function viewGraph(){
-  if(!H) return '<div class="card muted">グラフを読み込んでいます…</div>';
+  if(!H) return '<div class="card muted">'+(PENDING.h?'読み込み中':'グラフはまだありません。')+'</div>';
   var rows=seriesRange(GR);
   var fas=fastRange(GR);
   var nums=fas.map(function(e){return e.fast;}).filter(function(v){return v!=null&&isFinite(v)&&v>0;});
@@ -447,9 +449,9 @@ function viewBook(){
   if(ks.length>1){ h+='<div class="kind">'; ks.forEach(function(k){ h+='<button type="button" class="'+(BKIND===k?'on':'')+'" onclick="selKind(\''+k+'\')">'+esc(k)+'</button>'; }); h+='</div>'; }
   var SL=slotsOf(), days=dayKeys(SL);
   if(!BDAY||days.indexOf(BDAY)<0) BDAY=days[0]||'';
-  if(!days.length){ h+='<div class="muted">今予約できる枠がありません。ご希望の日時がないときは、公式LINEでご相談ください。</div></div>'; return h; }
+  if(!days.length){ h+='<div class="muted">'+(PENDING.s||D.slots==null?'読み込み中':'今予約できる枠がありません。ご希望の日時がないときは、公式LINEでご相談ください。')+'</div></div>'; return h; }
   h+='<div class="days">';
-  days.forEach(function(d){ var num=String(d).replace(/^.*(\d{1,2})\(.+$/,'$1'); if(num===d) num=d; h+='<button type="button" class="'+(BDAY===d?'on':'')+'" onclick="selDay(\''+String(d).replace(/'/g,'')+'\')">'+esc(String(d).replace(/\d+月/,'').replace(/日/,''))+'</button>'; });
+  days.forEach(function(d){ h+='<button type="button" class="'+(BDAY===d?'on':'')+'" onclick="selDay(\''+String(d).replace(/'/g,'')+'\')">'+dayChip(d)+'</button>'; });
   h+='</div><div class="times">';
   timesOf(BDAY).forEach(function(s){ h+='<button type="button" class="'+(PICK&&String(PICK.ms)===String(s.ms)?'on':'')+'" onclick="selT(\''+s.ms+'\')">'+esc(s.time)+'</button>'; });
   h+='</div>';
@@ -487,36 +489,107 @@ function redactDetail(s){
   s=String(s==null?'':s).replace(/eyJ[A-Za-z0-9_-]{8,}/g,'[redacted]').replace(/[A-Za-z0-9+/=_-]{80,}/g,'[redacted]');
   return s.length>160?s.slice(0,160):s;
 }
+function dayChip(d){
+  var s=String(d||''), date=s, wd='';
+  var m=s.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日?\s*[（(]\s*([^)）]+)\s*[)）]/);
+  if(m){ date=(+m[1])+'/'+(+m[2]); wd=m[3]; }
+  else {
+    m=s.match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*[（(]\s*([^)）]+)\s*[)）]/);
+    if(m){ date=(+m[1])+'/'+(+m[2]); wd=m[3]; }
+    else {
+      m=s.match(/(\d{1,2})\s*月\s*(\d{1,2})/);
+      if(m) date=(+m[1])+'/'+(+m[2]);
+    }
+  }
+  return '<span class="d">'+esc(date)+'</span>'+(wd?'<small>'+esc(wd)+'</small>':'');
+}
 function bootErr(e){
   if(String(e&&e.message)==='login') return;
   ERR=OPEN_ERR;
   var bits=[AUTH_PATH||'none'];
   if(e&&e.loginStatus) bits.push('status='+e.loginStatus);
+  if(e&&e.step) bits.push(e.step);
   else if(e) bits.push((e.name||'Error')+' '+(e.message||''));
   DETAIL=redactDetail(bits.join(' '));
   render();
 }
-function bootData(arr){
-  D=arr[0]; H=arr[1]; T=arr[2];
-  if(D&&D.slots==null){
-    return call('slots',{token:TOKEN}).then(function(s){
-      if(s){ D.slots=s.slots||s||D.slots; if(D.zoom&&s.zoomSlots) D.zoom.slots=s.zoomSlots; }
-    }).catch(function(){}).then(function(){});
-  }
+var PENDING={h:false,t:false,s:false};
+function within(p, ms, step){
+  return new Promise(function(resolve, reject){
+    var done=false;
+    var t=setTimeout(function(){
+      if(done) return;
+      done=true;
+      var e=new Error('timeout '+step);
+      e.step='timeout '+step;
+      reject(e);
+    }, ms);
+    Promise.resolve(p).then(function(v){
+      if(done) return;
+      done=true; clearTimeout(t); resolve(v);
+    }, function(err){
+      if(done) return;
+      done=true; clearTimeout(t); reject(err);
+    });
+  });
+}
+function loadSecondary(){
+  if(!TOKEN) return;
+  PENDING.h=true;
+  within(call('history',{token:TOKEN}).catch(function(){return null;}), 8000, 'history').then(function(v){
+    PENDING.h=false; H=v||null;
+    if(TAB==='graph') render();
+  }, function(){
+    PENDING.h=false;
+    if(TAB==='graph') render();
+  });
+  PENDING.t=true;
+  within(call('trialToday',{token:TOKEN}).catch(function(){return null;}), 8000, 'trialToday').then(function(v){
+    PENDING.t=false; T=v||null;
+    if(TAB==='kyou' && !ME) render();
+  }, function(){
+    PENDING.t=false;
+    if(TAB==='kyou' && !ME) render();
+  });
+  loadSlots();
+}
+function loadSlots(){
+  if(!TOKEN||!D||PENDING.s||D.slots!=null) return;
+  PENDING.s=true;
+  within(call('slots',{token:TOKEN}).catch(function(){return null;}), 8000, 'slots').then(function(s){
+    PENDING.s=false;
+    if(s){ D.slots=s.slots||s||[]; if(D.zoom&&s.zoomSlots) D.zoom.slots=s.zoomSlots; }
+    else if(D.slots==null) D.slots=[];
+    if(TAB==='book') render();
+  }, function(){
+    PENDING.s=false;
+    if(D.slots==null) D.slots=[];
+    if(TAB==='book') render();
+  });
+}
+function paintMe(me){
+  if(!me){ var e=new Error('me'); e.step='me'; throw e; }
+  D=me;
+  render();
+  loadSecondary();
 }
 function boot(){
-  ERR=''; DETAIL=''; MSG=''; render();
+  ERR=''; DETAIL=''; MSG='';
   var pre=window.__GLOWUP_V2_PREAUTH__;
   if(pre&&pre.token){
     AUTH_PATH='preauth';
     TOKEN=pre.token;
-    D=pre.me||null;
-    return Promise.all([
-      D?Promise.resolve(D):call('me',{token:TOKEN,lite:false}),
-      call('history',{token:TOKEN}).catch(function(){return null;}),
-      call('trialToday',{token:TOKEN}).catch(function(){return null;})
-    ]).then(bootData).then(function(){ render(); }).catch(bootErr);
+    if(pre.me){
+      D=pre.me;
+      render();
+      loadSecondary();
+      return;
+    }
+    render();
+    within(call('me',{token:TOKEN,lite:false}), 8000, 'me').then(paintMe).catch(bootErr);
+    return;
   }
+  render();
   var stored=takeStoredIdToken();
   var ready;
   if(stored){
@@ -542,13 +615,9 @@ function boot(){
       throw e;
     }
     TOKEN=login.token;
-    D=login.me||null;
-    return Promise.all([
-      D?Promise.resolve(D):call('me',{token:TOKEN,lite:false}),
-      call('history',{token:TOKEN}).catch(function(){return null;}),
-      call('trialToday',{token:TOKEN}).catch(function(){return null;})
-    ]);
-  }).then(bootData).then(function(){ render(); }).catch(bootErr);
+    if(login.me){ paintMe(login.me); return; }
+    return within(call('me',{token:TOKEN,lite:false}), 8000, 'me').then(paintMe);
+  }).catch(bootErr);
 }
 document.getElementById('tabs').addEventListener('click',function(ev){
   var b=ev.target.closest('button'); if(!b) return; go(b.getAttribute('data-tab'));

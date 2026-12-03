@@ -1167,24 +1167,58 @@ function glowupDetail(s){
 function glowupClearV2(){
   try{document.documentElement.classList.remove('glowup-v2-pending');}catch(e){}
 }
+function glowupPrefetchV2(){
+  if(glowupPrefetchV2.p) return glowupPrefetchV2.p;
+  var fetchP=fetch('mypage-v2.html?v=fix4',{credentials:'omit'}).then(function(res){
+    if(!res.ok) throw new Error('mypage '+res.status);
+    return res.text();
+  });
+  var timeoutP=new Promise(function(_, reject){
+    setTimeout(function(){ var e=new Error('timeout html'); e.step='timeout html'; reject(e); }, 8000);
+  });
+  glowupPrefetchV2.p=Promise.race([fetchP, timeoutP]);
+  return glowupPrefetchV2.p;
+}
+function glowupInjectV2(html, pre){
+  window.__GLOWUP_V2_PREAUTH__={token:pre.token, me:pre.me||null};
+  var doc=new DOMParser().parseFromString(html, 'text/html');
+  var styles=doc.querySelectorAll('style');
+  for(var i=0;i<styles.length;i++){
+    var st=document.createElement('style');
+    st.setAttribute('data-glowup-v2','1');
+    st.textContent=styles[i].textContent;
+    document.head.appendChild(st);
+  }
+  if(doc.title) document.title=doc.title;
+  var scripts=[], frag=document.createDocumentFragment(), nodes=doc.body.childNodes;
+  for(var j=0;j<nodes.length;j++){
+    var n=nodes[j];
+    if(n.nodeType===1 && String(n.tagName).toUpperCase()==='SCRIPT'){
+      if(n.getAttribute('src')) continue;
+      if(n.textContent) scripts.push(n.textContent);
+      continue;
+    }
+    frag.appendChild(document.importNode(n, true));
+  }
+  document.body.className='';
+  while(document.body.firstChild) document.body.removeChild(document.body.firstChild);
+  document.body.appendChild(frag);
+  try{
+    for(var k=0;k<scripts.length;k++){
+      var s=document.createElement('script');
+      s.text=scripts[k];
+      document.body.appendChild(s);
+    }
+  } finally {
+    glowupClearV2();
+  }
+}
 function glowupHandoffV2(idt){
+  var htmlP=glowupPrefetchV2();
   call('line',{id_token:idt}).then(function(r){
     r=r||{};
     if(r.status==='ok' && r.token){
-      return fetch('mypage-v2.html?v='+Date.now(),{cache:'no-store',credentials:'omit'}).then(function(res){
-        if(!res.ok) throw new Error('mypage '+res.status);
-        return res.text();
-      }).then(function(html){
-        var payload=JSON.stringify({token:r.token, me:r.me||null}).replace(/</g,'\\u003c');
-        var tag='<script>window.__GLOWUP_V2_PREAUTH__='+payload+';</'+'script>';
-        var m=String(html).match(/<head[^>]*>/i);
-        if(!m) throw new Error('head');
-        var at=m.index+m[0].length;
-        html=html.slice(0,at)+tag+html.slice(at);
-        document.open();
-        document.write(html);
-        document.close();
-      });
+      return htmlP.then(function(html){ glowupInjectV2(html, {token:r.token, me:r.me||null}); });
     }
     glowupClearV2();
     if(r.status==='enroll'){
@@ -1194,7 +1228,8 @@ function glowupHandoffV2(idt){
     fail({message:'LINEの確認ができませんでした。公式LINEのトークの「マイページ」から、もう一度開いてください。（'+glowupDetail(r.status||'line')+'）'});
   }).catch(function(e){
     glowupClearV2();
-    fail({message:'画面を開けませんでした。（'+glowupDetail((e&&e.message)||String(e||''))+'）'});
+    var step=(e&&e.step)||'';
+    fail({message:'画面を開けませんでした。（'+glowupDetail(step?step+' '+((e&&e.message)||''):((e&&e.message)||String(e||'')))+'）'});
   });
 }
 function startLine(){
