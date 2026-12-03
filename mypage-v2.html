@@ -112,7 +112,7 @@ var GUIDES = {
 };
 var NET_ERR = '通信がうまくいきませんでした。電波のよいところで、もう一度開いてください。';
 var OPEN_ERR = 'LINEの確認ができませんでした。公式LINEのトークの「マイページ」から、もう一度開いてください。';
-var TOKEN = '', TAB = 'kyou', D = null, H = null, T = null, ERR = '', MSG = '';
+var TOKEN = '', TAB = 'kyou', D = null, H = null, T = null, ERR = '', DETAIL = '', AUTH_PATH = 'none', MSG = '';
 var ME = null, GOAL_OPEN = false, GR = 14, TIP = null;
 var BKIND = '', BDAY = '', PICK = null, BUSY = false;
 var MEALS3 = [['b','朝'],['l','昼'],['d','夕']];
@@ -463,7 +463,7 @@ function render(){
   var tabs=document.getElementById('tabs');
   var app=document.getElementById('app');
   if(D&&D.name) who.textContent=D.name+' 様';
-  if(!D){ tabs.hidden=true; app.innerHTML='<div class="center muted">'+(ERR?('<div class="err">'+esc(ERR)+'</div><button class="ghost" onclick="boot()">もう一度開く</button>'):'開いています…')+'</div>'; return; }
+  if(!D){ tabs.hidden=true; app.innerHTML='<div class="center muted">'+(ERR?('<div class="err">'+esc(ERR)+'</div>'+(DETAIL?'<div style="font-size:12px;color:#6b655b">'+esc(DETAIL)+'</div>':'')+'<button class="ghost" onclick="boot()">もう一度開く</button>'):'開いています…')+'</div>'; return; }
   tabs.hidden=false;
   Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){ b.className=b.getAttribute('data-tab')===TAB?'on':''; });
   var html='';
@@ -483,26 +483,63 @@ function takeStoredIdToken(){
     return t;
   } catch (e) { return ''; }
 }
+function redactDetail(s){
+  s=String(s==null?'':s).replace(/eyJ[A-Za-z0-9_-]{8,}/g,'[redacted]').replace(/[A-Za-z0-9+/=_-]{80,}/g,'[redacted]');
+  return s.length>160?s.slice(0,160):s;
+}
+function bootErr(e){
+  if(String(e&&e.message)==='login') return;
+  ERR=OPEN_ERR;
+  var bits=[AUTH_PATH||'none'];
+  if(e&&e.loginStatus) bits.push('status='+e.loginStatus);
+  else if(e) bits.push((e.name||'Error')+' '+(e.message||''));
+  DETAIL=redactDetail(bits.join(' '));
+  render();
+}
+function bootData(arr){
+  D=arr[0]; H=arr[1]; T=arr[2];
+  if(D&&D.slots==null){
+    return call('slots',{token:TOKEN}).then(function(s){
+      if(s){ D.slots=s.slots||s||D.slots; if(D.zoom&&s.zoomSlots) D.zoom.slots=s.zoomSlots; }
+    }).catch(function(){}).then(function(){});
+  }
+}
 function boot(){
-  ERR=''; MSG=''; render();
-  var stored = takeStoredIdToken();
+  ERR=''; DETAIL=''; MSG=''; render();
+  var pre=window.__GLOWUP_V2_PREAUTH__;
+  if(pre&&pre.token){
+    AUTH_PATH='preauth';
+    TOKEN=pre.token;
+    D=pre.me||null;
+    return Promise.all([
+      D?Promise.resolve(D):call('me',{token:TOKEN,lite:false}),
+      call('history',{token:TOKEN}).catch(function(){return null;}),
+      call('trialToday',{token:TOKEN}).catch(function(){return null;})
+    ]).then(bootData).then(function(){ render(); }).catch(bootErr);
+  }
+  var stored=takeStoredIdToken();
   var ready;
-  if (stored) {
-    ready = Promise.resolve(stored);
-  } else if (typeof liff !== 'undefined') {
-    ready = liff.init({liffId:LIFF_ID}).then(function(){
+  if(stored){
+    AUTH_PATH='stored';
+    ready=Promise.resolve(stored);
+  }else if(typeof liff!=='undefined'){
+    AUTH_PATH='liff';
+    ready=liff.init({liffId:LIFF_ID}).then(function(){
       if(!liff.isLoggedIn()){ liff.login({redirectUri:location.href}); throw new Error('login'); }
       return liff.getIDToken()||'';
     });
-  } else {
-    ready = Promise.reject(new Error(OPEN_ERR));
+  }else{
+    AUTH_PATH='none';
+    ready=Promise.reject(new Error(OPEN_ERR));
   }
   ready.then(function(idToken){
     if(!idToken) throw new Error(OPEN_ERR);
     return call('line',{id_token:idToken});
   }).then(function(login){
     if(!login||login.status!=='ok'||!login.token){
-      throw new Error(login&&login.status==='enroll'?'入会のお申し込みは、公式LINEの「初めての方」からお願いします。':OPEN_ERR);
+      var e=new Error(OPEN_ERR);
+      e.loginStatus=(login&&login.status)||'';
+      throw e;
     }
     TOKEN=login.token;
     D=login.me||null;
@@ -511,17 +548,7 @@ function boot(){
       call('history',{token:TOKEN}).catch(function(){return null;}),
       call('trialToday',{token:TOKEN}).catch(function(){return null;})
     ]);
-  }).then(function(arr){
-    D=arr[0]; H=arr[1]; T=arr[2];
-    if(D&&D.slots==null){
-      return call('slots',{token:TOKEN}).then(function(s){
-        if(s){ D.slots=s.slots||s||D.slots; if(D.zoom&&s.zoomSlots) D.zoom.slots=s.zoomSlots; }
-      }).catch(function(){}).then(function(){});
-    }
-  }).then(function(){ render(); }).catch(function(e){
-    if(String(e&&e.message)==='login') return;
-    ERR=e.message||OPEN_ERR; render();
-  });
+  }).then(bootData).then(function(){ render(); }).catch(bootErr);
 }
 document.getElementById('tabs').addEventListener('click',function(ev){
   var b=ev.target.closest('button'); if(!b) return; go(b.getAttribute('data-tab'));

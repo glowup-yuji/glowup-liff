@@ -1160,12 +1160,42 @@ function glowupIsV2(){
   try { st = new URLSearchParams(q).get('liff.state') || ''; } catch (e) {}
   return /(?:^|[?&])v2=1(?:&|$)/.test(q) || /(?:^|[?&])v2=1(?:&|$)/.test(st) || /(^|[?&#/])v2=1([?&#]|$)/.test(st);
 }
-function glowupHandoffV2(idToken){
-  try { sessionStorage.setItem('glowup_id_token', idToken); } catch (e) {}
-  var path = location.pathname || '/';
-  if (/index\.html$/i.test(path)) path = path.replace(/index\.html$/i, 'mypage-v2.html');
-  else path = (path.endsWith('/') ? path : path + '/') + 'mypage-v2.html';
-  location.replace(path + (location.search || '') + (location.hash || ''));
+function glowupDetail(s){
+  s = String(s==null?'':s).replace(/eyJ[A-Za-z0-9_-]{8,}/g,'[redacted]').replace(/[A-Za-z0-9+/=_-]{80,}/g,'[redacted]');
+  return s.length>120 ? s.slice(0,120) : s;
+}
+function glowupClearV2(){
+  try{document.documentElement.classList.remove('glowup-v2-pending');}catch(e){}
+}
+function glowupHandoffV2(idt){
+  call('line',{id_token:idt}).then(function(r){
+    r=r||{};
+    if(r.status==='ok' && r.token){
+      return fetch('mypage-v2.html?v='+Date.now(),{cache:'no-store',credentials:'omit'}).then(function(res){
+        if(!res.ok) throw new Error('mypage '+res.status);
+        return res.text();
+      }).then(function(html){
+        var payload=JSON.stringify({token:r.token, me:r.me||null}).replace(/</g,'\\u003c');
+        var tag='<script>window.__GLOWUP_V2_PREAUTH__='+payload+';</'+'script>';
+        var m=String(html).match(/<head[^>]*>/i);
+        if(!m) throw new Error('head');
+        var at=m.index+m[0].length;
+        html=html.slice(0,at)+tag+html.slice(at);
+        document.open();
+        document.write(html);
+        document.close();
+      });
+    }
+    glowupClearV2();
+    if(r.status==='enroll'){
+      fail({message:'入会のお申し込みは、公式LINEの「初めての方」からお願いします。'});
+      return;
+    }
+    fail({message:'LINEの確認ができませんでした。公式LINEのトークの「マイページ」から、もう一度開いてください。（'+glowupDetail(r.status||'line')+'）'});
+  }).catch(function(e){
+    glowupClearV2();
+    fail({message:'画面を開けませんでした。（'+glowupDetail((e&&e.message)||String(e||''))+'）'});
+  });
 }
 function startLine(){
   if(!window.liff){try{document.documentElement.classList.remove('glowup-v2-pending');}catch(e){}fail({message:OPEN_ERR});return;}
