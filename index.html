@@ -1,12 +1,21 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8">
 <script>
+/* 起こしておく：画面を開いた瞬間にサーバーへ合図を送り、LINEの確認をしている間に、サーバーの準備を進めます（返事は使いません） */
+try{fetch("https://script.google.com/macros/s/AKfycbytwXgcklFUqBaWNb2P67plc8RXNIUmHkgx6Ckzao75rlsbQpm8i9BlVioV43IEg3lM/exec",{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:'{"action":"ping"}',redirect:"follow",credentials:"omit",cache:"no-store"}).catch(function(){});}catch(e){}
 (function(){
   try {
     var q = location.search || '';
     var st = '';
     try { st = new URLSearchParams(q).get('liff.state') || ''; } catch (e) {}
     var hit = /(?:^|[?&])v2=1(?:&|$)/.test(q) || /(?:^|[?&])v2=1(?:&|$)/.test(st) || /(^|[?&#/])v2=1([?&#]|$)/.test(st);
-    if (hit) document.documentElement.classList.add('glowup-v2-pending');
+    if (!hit) return;
+    document.documentElement.classList.add('glowup-v2-pending');
+    try{
+      window.__glowupV2HtmlP = fetch('mypage-v2.html?v=speed1',{credentials:'omit'}).then(function(res){
+        if(!res.ok) throw new Error('mypage '+res.status);
+        return res.text();
+      });
+    }catch(e){}
   } catch (e) {}
 })();
 </script>
@@ -230,9 +239,6 @@ body.stale #app,body.stale #tabsbar{pointer-events:none}
 </style></head><body><div id="topbar"><header>GLOW UP.<div class="who" id="who"></div></header><div id="flash" style="max-width:560px;margin:0 auto;padding:12px 16px 0"></div><div id="tabsbar"></div></div><main id="app"><div class="skel s"></div><div class="skel l"></div><div class="skel"></div><div class="skel"></div></main>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
-/* 起こしておく：画面を開いた瞬間にサーバーへ合図を送り、LINEの確認をしている間に、サーバーの準備を進めます（返事は使いません） */
-try{fetch("https://script.google.com/macros/s/AKfycbytwXgcklFUqBaWNb2P67plc8RXNIUmHkgx6Ckzao75rlsbQpm8i9BlVioV43IEg3lM/exec",{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:'{"action":"ping"}',redirect:"follow",credentials:"omit",cache:"no-store"}).catch(function(){});}catch(e){}
-
 /* GLOW UP. マイページ（公式LINE / LIFF）  ※予約システム v11 と組み合わせて使います
    LINEで本人確認 → 予約システム（Google Apps Script）の JSON API を fetch で呼びます。
    この画面から script.google.com へ移動することはありません。管理キーはここにはありません。 */
@@ -1167,9 +1173,40 @@ function glowupDetail(s){
 function glowupClearV2(){
   try{document.documentElement.classList.remove('glowup-v2-pending');}catch(e){}
 }
+function glowupTodayJst(){
+  var d=new Date(Date.now()+9*3600000);
+  return d.toISOString().slice(0,10);
+}
+function glowupReadCache(){
+  try{
+    var o=JSON.parse(localStorage.getItem('glowup_v2_cache')||'null');
+    if(!o||!o.me||!o.t) return null;
+    if(Date.now()-o.t>7*86400000) return null;
+    if(String(o.me.today||'')!==glowupTodayJst()) return null;
+    return o;
+  }catch(e){ return null; }
+}
+function glowupSaveCache(r){
+  try{ localStorage.setItem('glowup_v2_cache', JSON.stringify({t:Date.now(), me:r.me||null, trial:(r&&r.trial)||null})); }catch(e){}
+}
+function glowupDropV2Cache(){
+  try{ localStorage.removeItem('glowup_v2_cache'); }catch(e){}
+}
+function glowupHideSkeleton(){
+  var n=document.getElementById('glowup-fast-skel');
+  if(n&&n.parentNode) n.parentNode.removeChild(n);
+}
+function glowupShowSkeleton(){
+  if(document.getElementById('glowup-fast-skel')) return;
+  var d=document.createElement('div');
+  d.id='glowup-fast-skel';
+  d.innerHTML='<style>#glowup-fast-skel{position:fixed;inset:0;z-index:80;background:#faf8f3}#glowup-fast-skel header{background:#0b0a08;color:#d4af37;text-align:center;padding:14px;font-family:Georgia,serif;letter-spacing:.2em;font-size:20px;margin:0}#glowup-fast-skel .b{height:72px;border-radius:14px;background:#e7e1d6;margin:12px 16px}</style><header>GLOW UP.</header><div class="b"></div><div class="b"></div><div class="b"></div>';
+  document.body.appendChild(d);
+  glowupClearV2();
+}
 function glowupPrefetchV2(){
   if(glowupPrefetchV2.p) return glowupPrefetchV2.p;
-  var fetchP=fetch('mypage-v2.html?v=fix6',{credentials:'omit'}).then(function(res){
+  var fetchP=window.__glowupV2HtmlP || fetch('mypage-v2.html?v=speed1',{credentials:'omit'}).then(function(res){
     if(!res.ok) throw new Error('mypage '+res.status);
     return res.text();
   });
@@ -1179,8 +1216,25 @@ function glowupPrefetchV2(){
   glowupPrefetchV2.p=Promise.race([fetchP, timeoutP]);
   return glowupPrefetchV2.p;
 }
+function glowupBootV2Fast(){
+  var htmlP=glowupPrefetchV2();
+  var cached=glowupReadCache();
+  if(cached){
+    htmlP.then(function(html){
+      if(window.__glowupV2Live) return;
+      window.__glowupV2Stale=true;
+      glowupInjectV2(html, {token:'', me:cached.me, trial:cached.trial||null, stale:true});
+      if(window.__glowupV2PendingFresh && typeof window.__glowupV2Fresh==='function'){
+        var p=window.__glowupV2PendingFresh; window.__glowupV2PendingFresh=null;
+        window.__glowupV2Fresh(p);
+      }
+    }).catch(function(){});
+    return;
+  }
+  glowupShowSkeleton();
+}
 function glowupInjectV2(html, pre){
-  window.__GLOWUP_V2_PREAUTH__={token:pre.token, me:pre.me||null};
+  window.__GLOWUP_V2_PREAUTH__={token:pre.token, me:pre.me||null, trial:pre.trial||null, stale:!!pre.stale};
   var doc=new DOMParser().parseFromString(html, 'text/html');
   var styles=doc.querySelectorAll('style');
   for(var i=0;i<styles.length;i++){
@@ -1213,26 +1267,65 @@ function glowupInjectV2(html, pre){
     glowupClearV2();
   }
 }
-function glowupHandoffV2(idt){
-  var htmlP=glowupPrefetchV2();
-  call('line',{id_token:idt}).then(function(r){
-    r=r||{};
-    if(r.status==='ok' && r.token){
-      return htmlP.then(function(html){ glowupInjectV2(html, {token:r.token, me:r.me||null}); });
-    }
-    glowupClearV2();
-    if(r.status==='enroll'){
-      fail({message:'入会のお申し込みは、公式LINEの「初めての方」からお願いします。'});
+function glowupV2ErrorText(r, e){
+  if(r&&r.status==='enroll') return '入会のお申し込みは、公式LINEの「初めての方」からお願いします。';
+  if(e){
+    var step=(e&&e.step)||'';
+    return '画面を開けませんでした。（'+glowupDetail(step?step+' '+((e&&e.message)||''):((e&&e.message)||String(e||'')))+'）';
+  }
+  return 'LINEの確認ができませんでした。公式LINEのトークの「マイページ」から、もう一度開いてください。（'+glowupDetail((r&&r.status)||'line')+'）';
+}
+function glowupApplyFresh(r){
+  var pack={token:r.token, me:r.me, trial:r.trial||null};
+  if(window.__glowupV2Stale && typeof window.__glowupV2Fresh==='function'){
+    window.__glowupV2Fresh(pack);
+    return;
+  }
+  if(window.__glowupV2Stale){
+    window.__glowupV2PendingFresh=pack;
+    return;
+  }
+  window.__glowupV2Live=true;
+  return glowupPrefetchV2().then(function(html){
+    if(window.__glowupV2Stale && typeof window.__glowupV2Fresh==='function'){
+      window.__glowupV2Fresh(pack);
       return;
     }
-    fail({message:'LINEの確認ができませんでした。公式LINEのトークの「マイページ」から、もう一度開いてください。（'+glowupDetail(r.status||'line')+'）'});
-  }).catch(function(e){
+    glowupHideSkeleton();
+    glowupInjectV2(html, {token:r.token, me:r.me||null, trial:r.trial||null});
+  });
+}
+function glowupHandoffV2(idt){
+  glowupPrefetchV2();
+  call('line',{id_token:idt, lite:true, v2:1}).then(function(r){
+    r=r||{};
+    if(r.status==='ok' && r.token){
+      glowupSaveCache(r);
+      return glowupApplyFresh(r);
+    }
+    glowupDropV2Cache();
+    var msg=glowupV2ErrorText(r, null);
+    if(window.__glowupV2Stale && typeof window.__glowupV2Fail==='function'){
+      window.__glowupV2Fail(msg);
+      return;
+    }
+    glowupHideSkeleton();
     glowupClearV2();
-    var step=(e&&e.step)||'';
-    fail({message:'画面を開けませんでした。（'+glowupDetail(step?step+' '+((e&&e.message)||''):((e&&e.message)||String(e||'')))+'）'});
+    fail({message:msg});
+  }).catch(function(e){
+    glowupDropV2Cache();
+    var msg=glowupV2ErrorText(null, e);
+    if(window.__glowupV2Stale && typeof window.__glowupV2Fail==='function'){
+      window.__glowupV2Fail(msg);
+      return;
+    }
+    glowupHideSkeleton();
+    glowupClearV2();
+    fail({message:msg});
   });
 }
 function startLine(){
+  if(glowupIsV2()) glowupBootV2Fast();
   if(!window.liff){try{document.documentElement.classList.remove('glowup-v2-pending');}catch(e){}fail({message:OPEN_ERR});return;}
   liff.init({liffId:LIFF_ID}).then(function(){
     if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}

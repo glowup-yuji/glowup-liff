@@ -170,7 +170,7 @@ var GUIDES = {
 };
 var NET_ERR = '通信がうまくいきませんでした。電波のよいところで、もう一度開いてください。';
 var OPEN_ERR = 'LINEの確認ができませんでした。公式LINEのトークの「マイページ」から、もう一度開いてください。';
-var TOKEN = '', TAB = 'kyou', D = null, H = null, T = null, ERR = '', DETAIL = '', AUTH_PATH = 'none', MSG = '';
+var TOKEN = '', TAB = 'kyou', D = null, H = null, T = null, ERR = '', DETAIL = '', AUTH_PATH = 'none', MSG = '', STALE_NOTE = '', STALE_ERR = '';
 var ME = null, GOAL_OPEN = false, GR = 14, TIP = null, REC = false, REC_ARMED = false;
 var RS = {w:'', f:'', c:0, h:0};
 var COND = [[1,'悪い'],[2,'やや悪い'],[3,'ふつう'],[4,'良い'],[5,'とても良い']];
@@ -196,7 +196,7 @@ function lastW(){
   var w=D&&D.weights, list=(w&&(w.recent||w.entries||w.all))||[];
   return list[0]||null;
 }
-function go(tab){ TAB=tab; ME=null; GOAL_OPEN=false; MSG=''; ERR=''; PICK=null; if(tab==='book') loadSlots(); if(tab==='graph') loadEvals(); render(); window.scrollTo(0,0); }
+function go(tab){ TAB=tab; ME=null; GOAL_OPEN=false; MSG=''; ERR=''; PICK=null; if(tab==='book') loadSlots(); if(tab==='graph'){ loadHistory(); loadEvals(); } render(); window.scrollTo(0,0); }
 
 function todoView(){
   var eat={b:false,l:true,d:true}, title='きょうのやること', text='まだ届いていません。夜の問いに答えると、ここに出ます。';
@@ -245,6 +245,7 @@ function saveMeal(){
   if(!any){ ERR='朝・昼・夕の「なし／食べた」を選んでから、保存してください。'; render(); return; }
   var f={date:ME.date, note:'', snacks:[]};
   MEALS3.forEach(function(p){ f[p[0]]={s:ME[p[0]].s, t:ME[p[0]].s==='yes'?ME[p[0]].t:''}; });
+  if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   BUSY=true; ERR=''; MSG=''; render();
   call('saveMeal',{token:TOKEN,f:f}).then(function(r){
     if(r&&r.meals) D.meals=r.meals;
@@ -265,6 +266,7 @@ function saveGoal(){
   var f={};
   if(D&&D.goal) for(var k in D.goal) f[k]=D.goal[k];
   if(gw) f.weight=gw.value; if(gd) f.deadline=gd.value; if(gv) f.vision=gv.value;
+  if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   BUSY=true; ERR=''; render();
   call('saveGoal',{token:TOKEN,f:f}).then(function(r){
     if(r&&r.goal) D.goal=r.goal;
@@ -377,6 +379,7 @@ function saveRec(){
   if(f!==''&&!(parseFloat(f)>=1&&parseFloat(f)<=70)){ ERR='体脂肪率は 1〜70 の数字で入れてください。'; render(); return; }
   if(!RS.c){ ERR='体調を 1〜5 から選んでください。'; render(); return; }
   if(!RS.h){ ERR='空腹感を 1〜5 から選んでください。'; render(); return; }
+  if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   BUSY=true; render();
   call('saveWeight',{token:TOKEN,f:{date:todayOf(),weight:String(w),fat:f,note:'体調'+RS.c+'・空腹感'+RS.h}}).then(function(r){
     if(r&&r.weights) D.weights=r.weights;
@@ -632,6 +635,7 @@ function selDay(d){ BDAY=d; PICK=null; render(); }
 function selT(ms){ PICK=slotsOf().filter(function(s){return String(s.ms)===String(ms);})[0]||null; render(); }
 function doBook(){
   if(!PICK||BUSY)return;
+  if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   BUSY=true; ERR=''; MSG=''; render();
   call('book',{token:TOKEN, ms:PICK.ms, kind:BKIND}).then(function(){
     return Promise.all([call('me',{token:TOKEN,lite:false}), call('slots',{token:TOKEN}).catch(function(){return null;})]);
@@ -641,6 +645,7 @@ function doBook(){
 }
 function cancelB(id){
   if(BUSY)return;
+  if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   if(!confirm('この予約をキャンセルしますか？')) return;
   BUSY=true; ERR=''; MSG=''; render();
   call('cancel',{token:TOKEN, bookingId:id}).then(function(){ return call('me',{token:TOKEN,lite:false}); }).then(function(me){
@@ -690,6 +695,8 @@ function render(){
   if(TAB==='graph') html=viewGraph();
   else if(TAB==='book') html=viewBook();
   else html=viewKyou();
+  if(STALE_NOTE) html='<p class="muted" id="glowup-updating">'+esc(STALE_NOTE)+'</p>'+html;
+  if(STALE_ERR) html='<div class="err">'+esc(OPEN_ERR)+'</div><div style="font-size:12px;color:#6b655b">'+esc(STALE_ERR)+'</div>'+html;
   if(MSG) html='<div class="ok">'+esc(MSG)+'</div>'+html;
   if(ERR) html='<div class="err">'+esc(ERR)+'</div>'+html;
   app.innerHTML=html;
@@ -751,8 +758,8 @@ function within(p, ms, step){
     });
   });
 }
-function loadSecondary(){
-  if(!TOKEN) return;
+function loadHistory(){
+  if(!TOKEN||PENDING.h||H) return;
   PENDING.h=true;
   within(call('history',{token:TOKEN}).catch(function(){return null;}), 8000, 'history').then(function(v){
     PENDING.h=false; H=v||null;
@@ -761,16 +768,23 @@ function loadSecondary(){
     PENDING.h=false;
     if(TAB==='graph') render();
   });
-  PENDING.t=true;
-  within(call('trialToday',{token:TOKEN}).catch(function(){return null;}), 8000, 'trialToday').then(function(v){
-    PENDING.t=false; T=v||null;
-    if(TAB==='kyou' && !ME && !REC) render();
-  }, function(){
-    PENDING.t=false;
-    if(TAB==='kyou' && !ME && !REC) render();
-  });
-  loadSlots();
-  loadEvals();
+}
+function loadSecondary(){
+  if(!TOKEN) return;
+  if(!T){
+    PENDING.t=true;
+    within(call('trialToday',{token:TOKEN}).catch(function(){return null;}), 8000, 'trialToday').then(function(v){
+      PENDING.t=false; T=v||null;
+      if(TAB==='kyou' && !ME && !REC) render();
+    }, function(){
+      PENDING.t=false;
+      if(TAB==='kyou' && !ME && !REC) render();
+    });
+  }
+  if(!window.__glowupQuiet){
+    window.__glowupQuiet=true;
+    setTimeout(function(){ loadHistory(); loadEvals(); }, 2500);
+  }
 }
 function loadEvals(){
   if(!TOKEN||PENDING.e||EVALS) return;
@@ -806,13 +820,39 @@ function paintMe(me){
   render();
   loadSecondary();
 }
+function applyFresh(p){
+  TOKEN=p.token||'';
+  if(p.me) D=p.me;
+  if(p.trial) T=p.trial;
+  STALE_NOTE=''; STALE_ERR='';
+  render();
+  loadSecondary();
+  if(TAB==='book') loadSlots();
+  if(TAB==='graph'){ loadHistory(); loadEvals(); }
+}
 function boot(){
   var start=qpTab(); if(start) TAB=start;
   ERR=''; DETAIL=''; MSG='';
   var pre=window.__GLOWUP_V2_PREAUTH__;
+  if(pre&&pre.stale){
+    AUTH_PATH='preauth';
+    TOKEN='';
+    D=pre.me||null;
+    if(pre.trial) T=pre.trial;
+    STALE_NOTE='最新の情報に更新しています…';
+    render();
+    window.__glowupV2Fresh=function(p){ applyFresh(p); };
+    window.__glowupV2Fail=function(msg){ STALE_NOTE=''; STALE_ERR=msg||''; render(); };
+    if(window.__glowupV2PendingFresh){
+      var pending=window.__glowupV2PendingFresh; window.__glowupV2PendingFresh=null;
+      window.__glowupV2Fresh(pending);
+    }
+    return;
+  }
   if(pre&&pre.token){
     AUTH_PATH='preauth';
     TOKEN=pre.token;
+    if(pre.trial) T=pre.trial;
     if(pre.me){
       D=pre.me;
       render();
@@ -820,7 +860,7 @@ function boot(){
       return;
     }
     render();
-    within(call('me',{token:TOKEN,lite:false}), 8000, 'me').then(paintMe).catch(bootErr);
+    within(call('me',{token:TOKEN,lite:true}), 8000, 'me').then(paintMe).catch(bootErr);
     return;
   }
   render();
