@@ -23,8 +23,9 @@ ol,ul{padding-left:1.3em;margin:6px 0}
 li{margin:4px 0}
 .point{background:#fbf6e8;border-left:4px solid var(--gold2);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:16px}
 .warn{background:#fff3f0;border-left:4px solid #c0583f;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:16px}
-.shot{display:block;margin:14px auto 4px;max-width:100%;border-radius:14px;border:1px solid var(--line)}
-.shot.narrow{max-width:360px}
+img{max-width:100%;height:auto;box-sizing:border-box}
+.shot{display:block;margin:14px auto 4px;width:auto;max-width:100%;height:auto;box-sizing:border-box;border-radius:14px;border:1px solid var(--line)}
+.shot.narrow{max-width:min(360px,100%)}
 .cap{text-align:center;color:var(--muted);font-size:13px;margin:0 0 6px}
 .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .qr{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;background:#fff;font-size:15px}
@@ -35,7 +36,7 @@ li{margin:4px 0}
 .menu4 div.hi{background:linear-gradient(135deg,#f3d469,#c49a24);color:#1d1b18}
 .menu4 div.hi b,.menu4 div.hi small{color:#1d1b18}
 /* LINEのカード風 */
-.card{max-width:360px;margin:14px auto;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card{max-width:min(360px,100%);margin:14px auto;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06);box-sizing:border-box}
 .card .hd{background:var(--dark);color:var(--gold2);text-align:center;padding:10px;font-family:Georgia,serif;letter-spacing:.2em;font-size:15px}
 .card .hd small{display:block;color:#cbb77a;letter-spacing:0;font-family:inherit;font-size:12px}
 .card .bd{padding:12px 16px 14px;font-size:15px}
