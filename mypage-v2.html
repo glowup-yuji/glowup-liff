@@ -126,13 +126,35 @@ main{padding:0 14px 16px}
 .scale button small{display:block;font-size:10px;color:var(--muted);font-weight:700;white-space:nowrap}
 .scale button.on{background:var(--gold);border-color:var(--gold);color:#fff}
 .scale button.on small{color:#fff}
+.hist .card{padding:8px 10px;margin-bottom:6px}
+.hist .fr .v{font-size:18px}
+.evals{margin:4px 0 12px}
+.evals>h2{font-size:15px;color:var(--ink);letter-spacing:0;margin:8px 2px 6px}
+.ecard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.etop{display:flex;align-items:center;gap:6px}
+.ekind{display:inline-block;background:#0b0a08;color:#fff;border-radius:8px;font-size:11px;font-weight:800;padding:3px 8px;flex:none}
+.eperiod{font-weight:800;font-size:13px;line-height:1.3}
+.etop .ghost{width:auto;margin-left:auto;border:0;background:transparent;padding:2px 0;font-size:13px}
+.escore{font-size:20px;font-weight:800;margin:6px 0 2px}
+.epraise{font-size:13px;line-height:1.45;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ebar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px;font-weight:700}
+.ebar span{width:6.6em;flex:none}
+.ebar i{flex:1;height:8px;background:#f3ead4;border-radius:99px;overflow:hidden;display:block}
+.ebar i b{display:block;height:100%;background:#b08d2e}
+.ebar em{font-style:normal;min-width:3.2em;text-align:right;flex:none}
+.estep{margin:8px 0 0}
+.estep .n{font-size:12px;font-weight:800}
+.estep p{margin:2px 0 0;font-size:13.5px;line-height:1.45}
+.egoal{background:#0b0a08;color:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}
+.egoal .n{color:#d4af37;font-size:12px;font-weight:800}
+.egoal p{margin:4px 0 0;font-weight:800;line-height:1.45}
 </style>
 </head>
 <body>
 <header>GLOW UP.<small id="who">読み込み中…</small></header>
 <div class="tabs" id="tabs" hidden>
   <button type="button" data-tab="kyou" class="on">きょう</button>
-  <button type="button" data-tab="graph">グラフ</button>
+  <button type="button" data-tab="graph">履歴</button>
   <button type="button" data-tab="book">予約</button>
 </div>
 <main id="app"><div class="center muted">開いています…</div></main>
@@ -174,7 +196,7 @@ function lastW(){
   var w=D&&D.weights, list=(w&&(w.recent||w.entries||w.all))||[];
   return list[0]||null;
 }
-function go(tab){ TAB=tab; ME=null; GOAL_OPEN=false; MSG=''; ERR=''; PICK=null; if(tab==='book') loadSlots(); render(); window.scrollTo(0,0); }
+function go(tab){ TAB=tab; ME=null; GOAL_OPEN=false; MSG=''; ERR=''; PICK=null; if(tab==='book') loadSlots(); if(tab==='graph') loadEvals(); render(); window.scrollTo(0,0); }
 
 function todoView(){
   var eat={b:false,l:true,d:true}, title='きょうのやること', text='まだ届いていません。夜の問いに答えると、ここに出ます。';
@@ -391,7 +413,7 @@ function yRange(arr, pad){
 }
 function lineSvg(rows){
   var W=rows.map(function(e){return n1(e.weight);}), F=rows.map(function(e){return e.fat===''||e.fat==null?null:n1(e.fat);});
-  var w=330,h=148,pl=30,pr=30,pt=10,pb=20,iw=w-pl-pr,ih=h-pt-pb;
+  var w=330,h=118,pl=30,pr=30,pt=8,pb=18,iw=w-pl-pr,ih=h-pt-pb;
   var rw=yRange(W,0.4), rf=yRange(F.filter(function(v){return v!=null;}),0.3);
   var n=Math.max(rows.length,2);
   function X(i){return pl+iw*i/(n-1);}
@@ -420,7 +442,7 @@ function lineSvg(rows){
   return s+'</svg>';
 }
 function barSvg(rows){
-  var w=330,h=118,pl=24,pr=8,pt=6,pb=18,iw=w-pl-pr,ih=h-pt-pb,mx=24,n=Math.max(rows.length,1),bw=iw/n*0.62;
+  var w=330,h=92,pl=24,pr=8,pt=4,pb=16,iw=w-pl-pr,ih=h-pt-pb,mx=24,n=Math.max(rows.length,1),bw=iw/n*0.62;
   var s='<svg viewBox="0 0 '+w+' '+h+'" width="100%">';
   [0,12,24].forEach(function(v){ var y=pt+ih*(1-v/mx); s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#eee6d6"/><text x="'+(pl-4)+'" y="'+(y+3)+'" font-size="9" fill="#6b655b" text-anchor="end">'+v+'h</text>'; });
   rows.forEach(function(e,i){
@@ -464,28 +486,119 @@ function bindTip(){
   });
 }
 function viewGraph(){
-  if(!H) return '<div class="card muted">'+(PENDING.h?'読み込み中':'グラフはまだありません。')+'</div>';
-  var rows=seriesRange(GR);
-  var fas=fastRange(GR);
-  var nums=fas.map(function(e){return e.fast;}).filter(function(v){return v!=null&&isFinite(v)&&v>0;});
-  var avg=nums.length?(Math.round(nums.reduce(function(a,b){return a+b;},0)/nums.length*10)/10):null;
-  var mx=nums.length?Math.round(Math.max.apply(null,nums)*10)/10:null;
-  var tr=(D.weights&&D.weights.trend)||{};
-  var h='<div class="card"><div class="row"><h2>体重・体脂肪</h2><div class="seg">';
-  [[14,'2週間'],[30,'1ヶ月'],[0,'全期間']].forEach(function(x){ h+='<button type="button" class="'+(GR===x[0]?'on':'')+'" onclick="GR='+x[0]+';TIP=null;render()">'+x[1]+'</button>'; });
-  h+='</div></div><div class="lg"><span style="--c:#b08d2e">体重 kg</span><span style="--c:#6b8fb3">体脂肪 %</span></div>';
-  h+='<div class="wrap" id="c1">'+lineSvg(rows);
-  if(TIP) h+='<div class="tip" style="left:'+esc(TIP.left)+';top:36px">'+esc(TIP.text)+'</div>';
-  h+='</div><div class="muted">開始から '+(tr.change!=null&&tr.change!==''?esc(chg(tr.change))+'kg':'—')+(tr.fatChange!==''&&tr.fatChange!=null?' ／ 体脂肪 '+esc(chg(tr.fatChange))+'%':'')+'　（点を押すと数字）</div></div>';
-  h+='<div class="card"><div class="row"><h2>ファスティング時間</h2><span class="muted">食事の記録から　0〜24時間</span></div>';
-  h+='<div class="fr"><div><div class="l">平均</div><div class="v">'+(avg!=null?avg+'<small>h</small>':'—')+'</div></div><div><div class="l">最長</div><div class="v">'+(mx!=null?mx+'<small>h</small>':'—')+'</div></div></div>';
-  h+='<div id="c3">'+barSvg(fas)+'</div></div>';
-  var m=meal7();
-  if(m){
-    h+='<div class="card"><div class="row"><span><b>直近7日の食事</b>　'+m.now+'回</span><span class="muted">前の7日より '+(m.diff>0?'+':'')+m.diff+'回</span></div></div>';
+  var h='<div class="hist">';
+  if(!H) h+='<div class="card muted">'+(PENDING.h?'読み込み中':'グラフはまだありません。')+'</div>';
+  else {
+    var rows=seriesRange(GR);
+    var fas=fastRange(GR);
+    var nums=fas.map(function(e){return e.fast;}).filter(function(v){return v!=null&&isFinite(v)&&v>0;});
+    var avg=nums.length?(Math.round(nums.reduce(function(a,b){return a+b;},0)/nums.length*10)/10):null;
+    var mx=nums.length?Math.round(Math.max.apply(null,nums)*10)/10:null;
+    var tr=(D.weights&&D.weights.trend)||{};
+    h+='<div class="card"><div class="row"><h2>体重・体脂肪</h2><div class="seg">';
+    [[14,'2週間'],[30,'1ヶ月'],[0,'全期間']].forEach(function(x){ h+='<button type="button" class="'+(GR===x[0]?'on':'')+'" onclick="GR='+x[0]+';TIP=null;render()">'+x[1]+'</button>'; });
+    h+='</div></div><div class="lg"><span style="--c:#b08d2e">体重 kg</span><span style="--c:#6b8fb3">体脂肪 %</span></div>';
+    h+='<div class="wrap" id="c1">'+lineSvg(rows);
+    if(TIP) h+='<div class="tip" style="left:'+esc(TIP.left)+';top:28px">'+esc(TIP.text)+'</div>';
+    h+='</div><div class="muted">開始から '+(tr.change!=null&&tr.change!==''?esc(chg(tr.change))+'kg':'—')+(tr.fatChange!==''&&tr.fatChange!=null?' ／ 体脂肪 '+esc(chg(tr.fatChange))+'%':'')+'　（点を押すと数字）</div></div>';
+    h+='<div class="card"><div class="row"><h2>ファスティング時間</h2><span class="muted">0〜24時間</span></div>';
+    h+='<div class="fr"><div><div class="l">平均</div><div class="v">'+(avg!=null?avg+'<small>h</small>':'—')+'</div></div><div><div class="l">最長</div><div class="v">'+(mx!=null?mx+'<small>h</small>':'—')+'</div></div></div>';
+    h+='<div id="c3">'+barSvg(fas)+'</div></div>';
+    var meal=meal7();
+    if(meal){
+      h+='<div class="card"><div class="row"><span><b>直近7日の食事</b>　'+meal.now+'回</span><span class="muted">前の7日より '+(meal.diff>0?'+':'')+meal.diff+'回</span></div></div>';
+    }
   }
-  return h;
+  h+=evalSection();
+  return h+'</div>';
 }
+function qpTab(){
+  var q=location.search||'', raw='';
+  try{ raw=new URLSearchParams(q).get('tab')||''; }catch(e){}
+  if(!raw){
+    try{
+      var st=new URLSearchParams(q).get('liff.state')||'';
+      if(st){ var i=st.indexOf('?'); raw=new URLSearchParams(i>=0?st.slice(i+1):st).get('tab')||''; }
+    }catch(e){}
+  }
+  try{ raw=decodeURIComponent(raw); }catch(e){}
+  var k=String(raw||'');
+  var map={weight:'graph',history:'graph',graph:'graph','体重':'graph','履歴':'graph','記録':'graph','総評':'graph'};
+  return map[k]||map[k.toLowerCase()]||'';
+}
+function evalId(it,i){ return it&&it.id!=null&&it.id!=='' ? String(it.id) : ('i'+i); }
+function jsArg(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+function evalKind(it){ return it&&it.kind==='monthly'?'月間総評':'週間総評'; }
+function evalPeriod(it){
+  if(it&&it.title) return String(it.title);
+  function md2(s){ var p=String(s||'').split('-'); if(p.length<3) return s||''; return Number(p[1])+'/'+Number(p[2]); }
+  if(it&&it.from&&it.to) return md2(it.from)+'〜'+md2(it.to);
+  return '';
+}
+function evalScore(it){
+  var t=it&&it.total!=null&&it.total!=='' ? String(it.total)+'点' : '';
+  var g=it&&it.grade ? String(it.grade) : '';
+  return t&&g ? t+'　'+g : (t||g);
+}
+function barParts(v){
+  if(v==null||v==='') return null;
+  if(typeof v==='number' && isFinite(v)) return {n:v, max:100, label:String(v)};
+  if(typeof v==='string'){
+    var m=v.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+    if(m) return {n:+m[1], max:+m[2], label:m[1]+'/'+m[2]};
+    return {n:0, max:0, label:v};
+  }
+  if(Object.prototype.toString.call(v)==='[object Array]') return barParts({n:v[0], max:v[1]});
+  var n=v.n!=null?v.n:(v.score!=null?v.score:(v.got!=null?v.got:(v.value!=null?v.value:(v.points!=null?v.points:null))));
+  var max=v.max!=null?v.max:(v.total!=null?v.total:(v.of!=null?v.of:null));
+  if(n==null) return null;
+  return {n:+n, max:max!=null?+max:0, label:max!=null?(n+'/'+max):String(n)};
+}
+function barLine(label, v){
+  var p=barParts(v);
+  if(!p) return '<div class="ebar"><span>'+esc(label)+'</span><i></i><em>—</em></div>';
+  var pct=p.max>0?Math.max(0,Math.min(100,Math.round(p.n/p.max*100))):0;
+  return '<div class="ebar"><span>'+esc(label)+'</span><i><b style="width:'+pct+'%"></b></i><em>'+esc(p.label)+'</em></div>';
+}
+function evalStep(n, title, text){
+  if(text==null||text==='') return '';
+  return '<div class="estep"><div class="n">'+n+' '+esc(title)+'</div><p>'+esc(text)+'</p></div>';
+}
+function evalSection(){
+  var h='<div class="evals"><h2>過去の成績</h2>';
+  if(!EVALS){
+    h+='<p class="muted">'+(PENDING.e?'読み込み中':'まだ総評はありません。毎週月曜と毎月1日の朝に届きます。')+'</p></div>';
+    return h;
+  }
+  var items=EVALS.items||[];
+  if(EVALS.enabled===false || !items.length){
+    h+='<p class="muted">まだ総評はありません。毎週月曜と毎月1日の朝に届きます。</p></div>';
+    return h;
+  }
+  items.forEach(function(it,i){
+    it=it||{};
+    var id=evalId(it,i), open=EVAL_OPEN===id;
+    h+='<div class="ecard"><div class="etop"><span class="ekind">'+esc(evalKind(it))+'</span><span class="eperiod">'+esc(evalPeriod(it))+'</span>';
+    h+='<button type="button" class="ghost" onclick="toggleEval(\''+jsArg(id)+'\')">'+(open?'閉じる':'開く')+'</button></div>';
+    var sc=evalScore(it);
+    if(sc) h+='<div class="escore">'+esc(sc)+'</div>';
+    if(!open && it.praise) h+='<p class="epraise">'+esc(it.praise)+'</p>';
+    if(open){
+      h+=barLine('記録', it.rec);
+      h+=barLine('ファスティング', it.fast);
+      if(it.ketoScored===false) h+='<div class="ebar"><span>ケトジェニック</span><i></i><em>記録なし</em></div>';
+      else h+=barLine('ケトジェニック', it.keto);
+      h+=evalStep('①','承認', it.praise);
+      h+=evalStep('②','できた点', it.good);
+      h+=evalStep('③','改善点', it.improve);
+      h+='<div class="egoal"><div class="n">④ 次の目標</div><p>'+esc(it.goal||'')+'</p></div>';
+    }
+    h+='</div>';
+  });
+  return h+'</div>';
+}
+function toggleEval(id){ EVAL_OPEN = EVAL_OPEN===id ? '' : id; render(); }
+
 
 function kinds(){
   var k=[], z=D.zoom||{};
@@ -618,7 +731,7 @@ function bootErr(e){
   DETAIL=redactDetail(bits.join(' '));
   render();
 }
-var PENDING={h:false,t:false,s:false};
+var PENDING={h:false,t:false,s:false,e:false}, EVALS=null, EVAL_OPEN='';
 function within(p, ms, step){
   return new Promise(function(resolve, reject){
     var done=false;
@@ -657,6 +770,21 @@ function loadSecondary(){
     if(TAB==='kyou' && !ME && !REC) render();
   });
   loadSlots();
+  loadEvals();
+}
+function loadEvals(){
+  if(!TOKEN||PENDING.e||EVALS) return;
+  PENDING.e=true;
+  within(call('evals',{token:TOKEN}).catch(function(){return null;}), 8000, 'evals').then(function(v){
+    PENDING.e=false;
+    EVALS = v&&(v.items||v.enabled===false) ? v : {enabled:false, items:[]};
+    if(!EVALS.items) EVALS.items=[];
+    if(TAB==='graph') render();
+  }, function(){
+    PENDING.e=false;
+    EVALS = {enabled:false, items:[]};
+    if(TAB==='graph') render();
+  });
 }
 function loadSlots(){
   if(!TOKEN||!D||PENDING.s||D.slots!=null) return;
@@ -679,6 +807,7 @@ function paintMe(me){
   loadSecondary();
 }
 function boot(){
+  var start=qpTab(); if(start) TAB=start;
   ERR=''; DETAIL=''; MSG='';
   var pre=window.__GLOWUP_V2_PREAUTH__;
   if(pre&&pre.token){

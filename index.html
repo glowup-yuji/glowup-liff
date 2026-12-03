@@ -1169,7 +1169,7 @@ function glowupClearV2(){
 }
 function glowupPrefetchV2(){
   if(glowupPrefetchV2.p) return glowupPrefetchV2.p;
-  var fetchP=fetch('mypage-v2.html?v=fix5',{credentials:'omit'}).then(function(res){
+  var fetchP=fetch('mypage-v2.html?v=fix6',{credentials:'omit'}).then(function(res){
     if(!res.ok) throw new Error('mypage '+res.status);
     return res.text();
   });
