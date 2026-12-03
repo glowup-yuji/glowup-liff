@@ -1,0 +1,114 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>システムの使い方｜GLOW UP.</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f7f3ea;--ink:#1d1b18;--muted:#6b655b;--gold:#b08d2e;--gold2:#d4af37;--line:#e6dcc6;--dark:#0b0a08}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans CJK JP","Noto Sans JP",sans-serif;line-height:1.75;font-size:17px;-webkit-text-size-adjust:100%}
+header.top{background:var(--dark);color:var(--gold2);text-align:center;padding:26px 16px 22px}
+header.top .logo{font-family:Georgia,"Noto Serif CJK JP",serif;letter-spacing:.28em;font-size:26px}
+header.top h1{color:#fff;font-size:24px;margin:10px 0 2px;letter-spacing:.04em}
+header.top p{color:#cbb77a;margin:0;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+nav.toc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:8px 0 18px}
+nav.toc a{display:block;color:var(--ink);text-decoration:none;padding:7px 0;border-bottom:1px dashed var(--line);font-weight:700}
+nav.toc a:last-child{border-bottom:0}
+nav.toc a span{color:var(--gold);margin-right:8px}
+section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin:0 0 18px}
+section h2{margin:0 0 10px;font-size:21px;line-height:1.4}
+section h2 .no{display:inline-block;background:var(--dark);color:var(--gold2);border-radius:999px;min-width:34px;height:34px;line-height:34px;text-align:center;font-size:16px;margin-right:10px;vertical-align:2px}
+h3{font-size:17px;margin:16px 0 6px;color:var(--gold)}
+ol,ul{padding-left:1.3em;margin:6px 0}
+li{margin:4px 0}
+.point{background:#fbf6e8;border-left:4px solid var(--gold2);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:16px}
+.warn{background:#fff3f0;border-left:4px solid #c0583f;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:16px}
+.shot{display:block;margin:14px auto 4px;max-width:100%;border-radius:14px;border:1px solid var(--line)}
+.shot.narrow{max-width:360px}
+.cap{text-align:center;color:var(--muted);font-size:13px;margin:0 0 6px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.qr{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;background:#fff;font-size:15px}
+.menu4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.menu4 div{background:var(--dark);color:#fff;border-radius:14px;padding:14px 12px;text-align:center}
+.menu4 div b{display:block;font-size:18px;color:#fff}
+.menu4 div small{color:var(--gold2);font-size:13px}
+.menu4 div.hi{background:linear-gradient(135deg,#f3d469,#c49a24);color:#1d1b18}
+.menu4 div.hi b,.menu4 div.hi small{color:#1d1b18}
+/* LINEのカード風 */
+.card{max-width:360px;margin:14px auto;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card .hd{background:var(--dark);color:var(--gold2);text-align:center;padding:10px;font-family:Georgia,serif;letter-spacing:.2em;font-size:15px}
+.card .hd small{display:block;color:#cbb77a;letter-spacing:0;font-family:inherit;font-size:12px}
+.card .bd{padding:12px 16px 14px;font-size:15px}
+.card .lab{color:#9a8f78;font-size:12px;font-weight:700;margin-top:8px}
+.card .todo{background:var(--dark);color:#f8f1de;border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:700}
+.card .todo small{display:block;color:#c4a35a;font-size:12px}
+.tabs3{display:flex;gap:6px;margin:10px 0}
+.tabs3 span{flex:1;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px 0;font-weight:700;background:#fff}
+.tabs3 span.on{background:var(--dark);color:#fff}
+table.price{width:100%;border-collapse:collapse;font-size:15.5px;margin:8px 0}
+table.price th,table.price td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;vertical-align:top}
+table.price td.yen{text-align:right;white-space:nowrap;font-weight:800}
+table.price .old{color:var(--muted);text-decoration:line-through;font-weight:400;font-size:13px;display:block}
+.badge{display:inline-block;background:#f6eedb;color:#7a5f17;border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:700}
+footer{color:var(--muted);text-align:center;font-size:13px;margin-top:24px}
+a{color:#7a5f17}
+@media print{body{font-size:14px} section{break-inside:avoid;page-break-inside:avoid} header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact} .card .hd,.card .todo,.menu4 div,section h2 .no{-webkit-print-color-adjust:exact;print-color-adjust:exact} nav.toc{display:none}}
+</style></head><body>
+<header class="top"><div class="logo">GLOW UP.</div><h1>システムの使い方</h1><p>公式LINEでの記録と、マイページの見かた（2026年12月4日から）</p></header>
+<main><nav class="toc"><a href="#menu"><span>1</span>トーク画面のメニュー</a><a href="#record"><span>2</span>食事の記録（記録する）</a><a href="#fast"><span>3</span>FAST時間（ファスティングの経過）</a><a href="#morning"><span>4</span>毎朝7時のカード（体重とフィードバック）</a><a href="#night"><span>5</span>毎晩20時の質問（明日の食事）</a><a href="#mypage"><span>6</span>マイページ（きょう・履歴・予約）</a><a href="#review"><span>7</span>週間・月間の評価</a></nav><section id="menu"><h2><span class="no">1</span>トーク画面のメニュー</h2>
+<p>公式LINEのトーク画面の下に、4つのボタンのメニューが出ます。出ていないときは、いちばん下の「メニュー」をタップしてください。</p>
+<div class="menu4"><div class="hi"><b>記録する</b><small>食事の写真を送る</small></div><div><b>FAST時間</b><small>いまの経過を見る</small></div><div><b>マイページ</b><small>きょう・履歴・予約</small></div><div><b>初めての方</b><small>入会のご案内</small></div></div>
+<img class="shot narrow" src="img/menu.jpg" alt="メニュー"><p class="cap">トーク画面のメニュー</p></section><section id="record"><h2><span class="no">2</span>食事の記録（記録する）</h2>
+<ol><li>メニューの<b>「記録する」</b>を押します。</li>
+<li>そのあと<b>1時間以内に</b>、食事の写真を1枚送ってください。写真がないときは<b>「写真なしで記録」</b>を押すか、食べたものを文字で送ってください。</li>
+<li><b>「今」「1時間前」「時間を選ぶ」</b>から、食べた時間を選びます。選ばなければ、送った時間で記録されます。</li>
+<li>数秒後に「〇〇として記録しました。」と、料理名とひとことが届きます。</li></ol>
+<img class="shot" src="img/record.jpg" alt="記録の流れ"><p class="cap">記録の流れ</p>
+<div class="warn"><b>「記録する」を押さずに送った写真は、食事の記録に入りません。</b>食事の写真は、必ず「記録する」を押してから送ってください。</div>
+<div class="point">食事の写真ではないと判断したときは「食事の写真ではないようです」とお知らせします。食事なら、もう一度送ってください。</div></section><section id="fast"><h2><span class="no">3</span>FAST時間（ファスティングの経過）</h2>
+<p>メニューの<b>「FAST時間」</b>を押すと、最後に食べてから何時間たったかが届きます。記録した食事の時間をもとに計算します。</p>
+<img class="shot narrow" src="img/fast.jpg" alt="FAST時間"><p class="cap">表示の例（数字はサンプルです）</p>
+<div class="point">時間がおかしいときは、食事の記録のときに「時間を選ぶ」で正しい時間に直してください。</div></section><section id="morning"><h2><span class="no">4</span>毎朝7時のカード（体重とフィードバック）</h2>
+<p>毎朝7時ごろ、2つが届きます。</p>
+<ul><li><b>体重のカード</b>：ボタンから、きょうの体重・体脂肪・体調を入れます。マイページ「きょう」の<b>「今日の記録」</b>からも入れられます。</li>
+<li><b>前日のフィードバック</b>：はじめにひとこと、そのあと<b>① できた点 ② 改善点 ③ 補足</b>、最後に<b>今日のやること</b>です。</li></ul>
+<div class="card"><div class="hd">GLOW UP.<small>12月4日（金）のフィードバック</small></div><div class="bd">
+<b>昨日も記録ありがとうございます！</b>
+<div class="lab">① できた点</div>1食ファスティングが16時間できました
+<div class="lab">② 改善点</div>特になし。この調子で大丈夫です
+<div class="lab">③ 補足</div>水分が少なめでした
+<div class="todo"><small>今日のやること</small>朝は水・お茶・塩。昼と夜は満たされるまで食べてOK</div>
+</div></div><p class="cap">朝のフィードバック（例）</p></section><section id="night"><h2><span class="no">5</span>毎晩20時の質問（明日の食事）</h2>
+<p>毎晩20時ごろ、「明日の食事は？」と届きます。ボタンを1つ押すだけで、明日の予定が決まります。</p>
+<div class="card"><div class="hd">GLOW UP.<small>今夜の1問</small></div><div class="bd">
+<b style="font-size:17px">明日の食事は？</b><br><span style="color:#6b655b">当てはまるものを、1つ選んでください。</span></div></div>
+<div class="btnrow" style="justify-content:center"><span class="qr">自分で決める</span><span class="qr">ケトジェニック</span><span class="qr">予定を決める</span></div>
+<p class="cap">夜20時ごろに届く質問（例）</p>
+<ul><li><b>自分で決める</b>：ご自身で決めた内容でOKの日。</li>
+<li><b>ケトジェニック</b>：糖質を控えて、満たされるまで食べる日。</li>
+<li><b>予定を決める</b>：家ごはん・外食・ゆるめ・1日ファスティングなどから選ぶか、おまかせできます。</li></ul>
+<div class="point">答えなかった日は「おまかせ」で、翌朝のカードに今日のやることが届きます。変えたいときは「変更する」を押してください。</div></section><section id="mypage"><h2><span class="no">6</span>マイページ（きょう・履歴・予約）</h2>
+<p>メニューの<b>「マイページ」</b>を押すと開きます。</p>
+<div class="card"><div class="hd">GLOW UP.<small>〇〇 様</small></div><div class="bd">
+<div class="tabs3"><span class="on">きょう</span><span>履歴</span><span>予約</span></div>
+<div class="todo" style="margin-top:4px"><small>きょうのやること</small>今日は1食ファスティングの日です</div>
+<div style="display:flex;gap:6px;margin-top:10px;text-align:center;font-size:13px"><div style="flex:1;border:1px solid #e6dcc6;border-radius:10px;padding:6px">体重<br><b>—</b></div><div style="flex:1;border:1px solid #e6dcc6;border-radius:10px;padding:6px">体脂肪<br><b>—</b></div><div style="flex:1;border:1px solid #e6dcc6;border-radius:10px;padding:6px">Zoom<br><b>残り1回</b></div></div>
+<div style="text-align:right;margin-top:8px"><span class="qr" style="font-size:13px">今日の記録</span></div>
+<div class="lab">きょうの食事</div><div style="display:flex;gap:6px;text-align:center"><div style="flex:1;background:#faf5e8;border-radius:8px">朝<br><b style="color:#b08d2e">未</b></div><div style="flex:1;background:#faf5e8;border-radius:8px">昼<br><b style="color:#b08d2e">未</b></div><div style="flex:1;background:#faf5e8;border-radius:8px">夕<br><b style="color:#b08d2e">未</b></div></div>
+<div class="lab">ガイド</div><div style="display:flex;gap:6px"><span class="qr" style="flex:1;text-align:center;background:#0b0a08;color:#fff">食事ガイド</span><span class="qr" style="flex:1;text-align:center;background:#0b0a08;color:#fff">進め方</span><span class="qr" style="flex:1;text-align:center;background:#0b0a08;color:#fff">FAST例</span></div>
+</div></div><p class="cap">マイページ「きょう」（イメージ）</p>
+<ul><li><b>きょう</b>：今日のやること、体重、きょうの食事、ガイド（食事ガイド・進め方・FAST例）。</li>
+<li><b>履歴</b>：体重・体脂肪のグラフ、ファスティング時間、過去の週間・月間の成績。</li>
+<li><b>予約</b>：トレーニングとZoom面談の予約・キャンセル（前日23:59までは無料で取り消せます）。</li></ul></section><section id="review"><h2><span class="no">7</span>週間・月間の評価</h2>
+<p><b>毎週月曜の朝</b>に先週の評価、<b>毎月1日の朝</b>に先月の評価が届きます。記録・ファスティング・ケトジェニックの3つで点数をつけて、次の目標をお知らせします。</p>
+<div class="card"><div class="hd">GLOW UP.<small>11/30〜12/6 の週間総評</small></div><div class="bd" style="text-align:center">
+<div style="font-size:34px;font-weight:800;line-height:1.2">82点</div><div style="color:#b08d2e;font-weight:800;font-size:20px">A</div>
+<div style="color:#6b655b;font-size:13px">先週より +6点</div></div><div class="bd" style="padding-top:0">
+<b>今週も記録を続けられました！</b>
+<div class="lab">① できた点</div>1食ファスティングが16時間以上、5日できました
+<div class="lab">② 改善点</div>体重の入力を、もう少し残せる日を増やしてみましょう
+<div class="lab">③ 補足</div>特になし
+<div class="todo"><small>来週の目標</small>体重と食事の記録を、7日のうち6日残す</div></div></div><p class="cap">週間総評（例）</p>
+<p>届いた評価は、マイページの<b>「履歴」</b>からいつでも見返せます。</p></section>
+<footer>GLOW UP.　公式LINE @411ehhfi<br>わからないことは、公式LINEでいつでもご連絡ください。</footer>
+</main></body></html>
