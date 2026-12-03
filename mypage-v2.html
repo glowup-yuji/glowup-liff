@@ -476,16 +476,26 @@ function render(){
   if(TAB==='graph') bindTip();
 }
 
+function takeStoredIdToken(){
+  try {
+    var t = sessionStorage.getItem('glowup_id_token') || '';
+    if (t) sessionStorage.removeItem('glowup_id_token');
+    return t;
+  } catch (e) { return ''; }
+}
 function boot(){
   ERR=''; MSG=''; render();
-  var ready=Promise.resolve();
-  if(typeof liff!=='undefined'){
-    ready=liff.init({liffId:LIFF_ID}).then(function(){
+  var stored = takeStoredIdToken();
+  var ready;
+  if (stored) {
+    ready = Promise.resolve(stored);
+  } else if (typeof liff !== 'undefined') {
+    ready = liff.init({liffId:LIFF_ID}).then(function(){
       if(!liff.isLoggedIn()){ liff.login({redirectUri:location.href}); throw new Error('login'); }
       return liff.getIDToken()||'';
     });
-  }else{
-    ready=Promise.reject(new Error(OPEN_ERR));
+  } else {
+    ready = Promise.reject(new Error(OPEN_ERR));
   }
   ready.then(function(idToken){
     if(!idToken) throw new Error(OPEN_ERR);

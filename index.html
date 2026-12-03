@@ -1,17 +1,16 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8">
 <script>
-/* v2=1 のときだけ新しいマイページへ。お客様の通常表示は変えない */
 (function(){
   try {
     var q = location.search || '';
     var st = '';
     try { st = new URLSearchParams(q).get('liff.state') || ''; } catch (e) {}
     var hit = /(?:^|[?&])v2=1(?:&|$)/.test(q) || /(?:^|[?&])v2=1(?:&|$)/.test(st) || /(^|[?&#/])v2=1([?&#]|$)/.test(st);
-    if (!hit) return;
-    location.replace('mypage-v2.html' + q + (location.hash || ''));
+    if (hit) document.documentElement.classList.add('glowup-v2-pending');
   } catch (e) {}
 })();
 </script>
+<style>html.glowup-v2-pending body{visibility:hidden}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GLOW UP. ご予約</title>
 <link rel="preconnect" href="https://script.google.com">
@@ -1155,12 +1154,26 @@ function showUnlinked(formUrl){
     +'<p><a href="'+esc(f)+'" target="_blank" style="display:inline-block;background:#0b0a08;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:700">入会の申し込みへ</a></p>'
     +'</div>';
 }
+function glowupIsV2(){
+  var q = location.search || '';
+  var st = '';
+  try { st = new URLSearchParams(q).get('liff.state') || ''; } catch (e) {}
+  return /(?:^|[?&])v2=1(?:&|$)/.test(q) || /(?:^|[?&])v2=1(?:&|$)/.test(st) || /(^|[?&#/])v2=1([?&#]|$)/.test(st);
+}
+function glowupHandoffV2(idToken){
+  try { sessionStorage.setItem('glowup_id_token', idToken); } catch (e) {}
+  var path = location.pathname || '/';
+  if (/index\.html$/i.test(path)) path = path.replace(/index\.html$/i, 'mypage-v2.html');
+  else path = (path.endsWith('/') ? path : path + '/') + 'mypage-v2.html';
+  location.replace(path + (location.search || '') + (location.hash || ''));
+}
 function startLine(){
-  if(!window.liff){fail({message:OPEN_ERR});return;}
+  if(!window.liff){try{document.documentElement.classList.remove('glowup-v2-pending');}catch(e){}fail({message:OPEN_ERR});return;}
   liff.init({liffId:LIFF_ID}).then(function(){
     if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}
     var idt=liff.getIDToken();
-    if(!idt){fail({message:'LINEの確認ができませんでした。許可の画面で同意してから、もう一度開いてください。'});return;}
+    if(!idt){try{document.documentElement.classList.remove('glowup-v2-pending');}catch(e){}fail({message:'LINEの確認ができませんでした。許可の画面で同意してから、もう一度開いてください。'});return;}
+    if(glowupIsV2()){ glowupHandoffV2(idt); return; }
     var u=getU(), tb=getParam('tab');
     try{SUB=(liff.getDecodedIDToken()||{}).sub||'';}catch(e){SUB='';}
     showStale();
@@ -1171,7 +1184,7 @@ function startLine(){
       if(r.status==='enroll'){endStale();dropCache();TOKEN='';TICKET=r.ticket||'';START=r.start||'申込み';load();return;}
       endStale();dropCache();showUnlinked(r.formUrl);
     },function(e){endStale();fail(e);});
-  }).catch(function(){fail({message:OPEN_ERR});});
+  }).catch(function(){try{document.documentElement.classList.remove('glowup-v2-pending');}catch(e){}fail({message:OPEN_ERR});});
 }
 startLine();
 </script></body></html>
