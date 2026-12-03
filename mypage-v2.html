@@ -91,6 +91,41 @@ input,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line)
 .up{margin-top:8px}
 .bookrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .bookrow:last-child{border-bottom:0}
+header{padding:8px 12px 6px;font-size:17px}
+header small{margin-top:1px}
+.tabs{padding:6px 14px 4px}
+.tabs button{padding:8px 0}
+main{padding:0 14px 16px}
+.kyou .card{padding:8px 10px;margin-bottom:6px}
+.kyou .todo{padding:8px 10px 6px}
+.kyou .todo .l{font-size:11px;letter-spacing:.04em}
+.kyou .todo .txt{font-size:13.5px;line-height:1.35;margin:3px 0 6px}
+.kyou .circs{padding:0}
+.kyou .circs .n{margin-bottom:2px}
+.kyou .ring{width:26px;height:26px;margin:0 auto 2px}
+.kyou .stat{margin-bottom:4px}
+.kyou .stat>div{padding:5px 4px}
+.kyou .stat .v{font-size:15px}
+.kyou .stat .sub{font-size:10.5px}
+.kyou .meals{margin:2px 0 4px}
+.kyou .meals>div{padding:6px 2px}
+.kyou .g3 a{padding:9px 4px}
+.recrow{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 6px}
+.recbtn{width:auto;display:inline-block;padding:4px 12px;font-size:13px;border-radius:999px}
+.shade{position:fixed;inset:0;background:rgba(29,27,24,.45);z-index:40}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--bg);border-radius:18px 18px 0 0;padding:6px 16px 16px;box-shadow:0 -8px 28px rgba(0,0,0,.18);max-height:88vh;overflow:auto}
+.grip{width:36px;height:4px;border-radius:4px;background:#e0d8c8;margin:2px auto 8px}
+.sheet h3{margin:0;font-size:18px;font-weight:800}
+.sheet .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .num{display:flex;align-items:center;gap:6px}
+.sheet .num input{font-size:22px;font-weight:800;text-align:center;padding:8px}
+.sheet .num span{color:var(--muted);font-size:13px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.scale button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 0 5px;cursor:pointer;line-height:1.15;color:var(--ink)}
+.scale button b{display:block;font-size:18px}
+.scale button small{display:block;font-size:10px;color:var(--muted);font-weight:700;white-space:nowrap}
+.scale button.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.scale button.on small{color:#fff}
 </style>
 </head>
 <body>
@@ -114,7 +149,10 @@ var GUIDES = {
 var NET_ERR = '通信がうまくいきませんでした。電波のよいところで、もう一度開いてください。';
 var OPEN_ERR = 'LINEの確認ができませんでした。公式LINEのトークの「マイページ」から、もう一度開いてください。';
 var TOKEN = '', TAB = 'kyou', D = null, H = null, T = null, ERR = '', DETAIL = '', AUTH_PATH = 'none', MSG = '';
-var ME = null, GOAL_OPEN = false, GR = 14, TIP = null;
+var ME = null, GOAL_OPEN = false, GR = 14, TIP = null, REC = false, REC_ARMED = false;
+var RS = {w:'', f:'', c:0, h:0};
+var COND = [[1,'悪い'],[2,'やや悪い'],[3,'ふつう'],[4,'良い'],[5,'とても良い']];
+var HUNG = [[1,'ない'],[2,'少し'],[3,'ふつう'],[4,'強い'],[5,'とても強い']];
 var BKIND = '', BDAY = '', PICK = null, BUSY = false;
 var MEALS3 = [['b','朝'],['l','昼'],['d','夕']];
 var WD = ['日','月','火','水','木','金','土'];
@@ -213,14 +251,16 @@ function saveGoal(){
 }
 
 function viewKyou(){
+  if(!REC_ARMED){ REC_ARMED=true; if(wantRec()){ fillRec(); REC=true; } }
   var w=lastW(), tr=(D.weights&&D.weights.trend)||{}, z=D.zoom||{}, g=D.goal||{};
   var h=todoView();
   if(PENDING.t && !T) h+='<p class="muted" style="margin:0 0 8px">読み込み中</p>';
   h+='<div class="stat">';
-  h+='<div><div class="k">体重</div><div class="v">'+(w&&w.weight!=null&&w.weight!==''?esc(w.weight)+' kg':'—')+'</div><div class="sub">'+(tr.change!=null&&tr.change!==''?'開始 '+esc(chg(tr.change))+'kg':'記録は「記録」から')+'</div></div>';
-  h+='<div><div class="k">体脂肪</div><div class="v">'+(w&&w.fat!==''&&w.fat!=null?esc(w.fat)+' %':'—')+'</div><div class="sub">'+(tr.fatChange!==''&&tr.fatChange!=null?'開始 '+esc(chg(tr.fatChange))+'%':'　')+'</div></div>';
-  h+='<div><div class="k">Zoom</div><div class="v">'+(z.eligible?('残り '+(z.left!=null?z.left:'—')+'回'):'—')+'</div><div class="sub">'+(z.next?('次回 '+esc(String(z.next).replace(/^\d{4}年/,'').replace(/ /,''))):'予約は「予約」から')+'</div></div>';
+  h+='<div><div class="k">体重</div><div class="v">'+(w&&w.weight!=null&&w.weight!==''?esc(w.weight)+' kg':'—')+'</div>'+(tr.change!=null&&tr.change!==''?'<div class="sub">開始 '+esc(chg(tr.change))+'kg</div>':'')+'</div>';
+  h+='<div><div class="k">体脂肪</div><div class="v">'+(w&&w.fat!==''&&w.fat!=null?esc(w.fat)+' %':'—')+'</div>'+(tr.fatChange!==''&&tr.fatChange!=null?'<div class="sub">開始 '+esc(chg(tr.fatChange))+'%</div>':'')+'</div>';
+  h+='<div><div class="k">Zoom</div><div class="v">'+(z.eligible?('残り '+(z.left!=null?z.left:'—')+'回'):'—')+'</div>'+(z.next?'<div class="sub">次回 '+esc(String(z.next).replace(/^\d{4}年/,'').replace(/ /,''))+'</div>':'')+'</div>';
   h+='</div>';
+  h+=recBar();
   var rec=todayMeal();
   h+='<div class="card"><div class="row"><h2>きょうの食事</h2><span class="muted">写真はトークへ</span></div>';
   if(!ME){
@@ -255,8 +295,73 @@ function viewKyou(){
     h+='<button type="button" class="btn up" onclick="saveGoal()" '+(BUSY?'disabled':'')+'>保存する</button>';
   }
   h+='</div>';
+  if(REC) h+=recSheet();
+  return '<div class="kyou">'+h+'</div>';
+}
+
+function todayWeight(){
+  var w=D&&D.weights, list=(w&&(w.recent||w.entries))||[], today=todayOf();
+  for(var i=0;i<list.length;i++) if(list[i]&&list[i].date===today) return list[i];
+  return null;
+}
+function parseRecNote(n){
+  var m=String(n||'').match(/^体調([1-5])・空腹感([1-5])(?:／([\s\S]*))?$/);
+  return m?{c:+m[1], h:+m[2]}:{c:0, h:0};
+}
+function wantRec(){
+  var q=location.search||'', st='';
+  try{ st=new URLSearchParams(q).get('liff.state')||''; }catch(e){}
+  return /(?:^|[?&])(?:rec|r)=1(?:&|$)/.test(q) || /(?:^|[?&])(?:rec|r)=1(?:&|$)/.test(st);
+}
+function fillRec(){
+  var t=todayWeight(), p=parseRecNote(t&&t.note);
+  RS.w=(t&&t.weight!=null&&t.weight!=='')?String(t.weight):'';
+  RS.f=(t&&t.fat!=null&&t.fat!=='')?String(t.fat):'';
+  RS.c=p.c; RS.h=p.h;
+}
+function recBar(){
+  var t=todayWeight();
+  if(t&&t.weight!=null&&t.weight!=='') return '<div class="recrow"><span class="muted">記録済 '+esc(t.weight)+'kg</span><button type="button" class="ghost recbtn" onclick="openRec()">直す</button></div>';
+  return '<div class="recrow"><button type="button" class="ghost recbtn" onclick="openRec()">今日の記録</button></div>';
+}
+function openRec(){ fillRec(); REC=true; ERR=''; render(); }
+function closeRec(){ REC=false; ERR=''; render(); }
+function keepRec(){
+  var w=document.getElementById('rw'), f=document.getElementById('rf');
+  if(w) RS.w=w.value; if(f) RS.f=f.value;
+}
+function pickRec(k,v){ keepRec(); RS[k]=v; ERR=''; render(); }
+function recScale(key, list){
+  return '<div class="scale">'+list.map(function(x){
+    return '<button type="button" class="'+(RS[key]===x[0]?'on':'')+'" onclick="pickRec(\''+key+'\','+x[0]+')"><b>'+x[0]+'</b><small>'+esc(x[1])+'</small></button>';
+  }).join('')+'</div>';
+}
+function recSheet(){
+  var h='<div class="shade" onclick="closeRec()"></div><div class="sheet" role="dialog" aria-label="今日の記録">';
+  h+='<div class="grip"></div><div class="row"><h3>今日の記録</h3><button type="button" class="ghost" style="width:auto;border:0;background:transparent;padding:4px 0" onclick="closeRec()">閉じる</button></div>';
+  h+='<div class="pair"><div><label>体重</label><div class="num"><input id="rw" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="00.0" value="'+esc(RS.w)+'"><span>kg</span></div></div>';
+  h+='<div><label>体脂肪率 <span class="muted">任意</span></label><div class="num"><input id="rf" type="number" inputmode="decimal" step="0.1" min="1" max="70" placeholder="00.0" value="'+esc(RS.f)+'"><span>%</span></div></div></div>';
+  h+='<label>体調</label>'+recScale('c', COND);
+  h+='<label>空腹感</label>'+recScale('h', HUNG);
+  if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
+  h+='<button type="button" class="btn up" onclick="saveRec()" '+(BUSY?'disabled':'')+'>'+(BUSY?'記録しています…':'記録する')+'</button></div>';
   return h;
 }
+function saveRec(){
+  if(BUSY) return;
+  keepRec(); ERR='';
+  var w=parseFloat(RS.w), f=String(RS.f||'').trim();
+  if(!(w>=20&&w<=300)){ ERR='体重を入れてください（例：62.4）。'; render(); return; }
+  if(f!==''&&!(parseFloat(f)>=1&&parseFloat(f)<=70)){ ERR='体脂肪率は 1〜70 の数字で入れてください。'; render(); return; }
+  if(!RS.c){ ERR='体調を 1〜5 から選んでください。'; render(); return; }
+  if(!RS.h){ ERR='空腹感を 1〜5 から選んでください。'; render(); return; }
+  BUSY=true; render();
+  call('saveWeight',{token:TOKEN,f:{date:todayOf(),weight:String(w),fat:f,note:'体調'+RS.c+'・空腹感'+RS.h}}).then(function(r){
+    if(r&&r.weights) D.weights=r.weights;
+    BUSY=false; REC=false; MSG='記録しました。'; render();
+  }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+}
+
 
 function seriesRange(n){
   var s=(H&&H.series)||[];
@@ -546,10 +651,10 @@ function loadSecondary(){
   PENDING.t=true;
   within(call('trialToday',{token:TOKEN}).catch(function(){return null;}), 8000, 'trialToday').then(function(v){
     PENDING.t=false; T=v||null;
-    if(TAB==='kyou' && !ME) render();
+    if(TAB==='kyou' && !ME && !REC) render();
   }, function(){
     PENDING.t=false;
-    if(TAB==='kyou' && !ME) render();
+    if(TAB==='kyou' && !ME && !REC) render();
   });
   loadSlots();
 }
