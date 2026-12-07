@@ -140,9 +140,9 @@ h2{font-size:12px;color:var(--gold);margin:0 0 6px;letter-spacing:.06em;font-wei
 .phs .plus{border:1.5px dashed #c9bfa8;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8a7f68;font-size:12px;font-weight:700;cursor:pointer;background:#fff}
 .mdel{color:#b4372a;text-align:center;font-size:13px;font-weight:700;margin-top:12px;background:none;border:0;width:100%}
 .warn{background:#fff6e6;border:1px solid #efc98a;color:#7a4a06;border-radius:10px;padding:7px 10px;font-size:12.5px;margin:6px 0}
-.psh-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50}
-.psh{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));z-index:51;max-width:560px;margin:0 auto}
-.psh .t{font-weight:800;font-size:15px;margin-bottom:10px}
+.psh{grid-column:1/-1;background:#fff;border:1.5px solid #d4af37;border-radius:14px;padding:10px;margin:0 0 4px;box-shadow:0 6px 16px rgba(0,0,0,.08)}
+.pc.sel{outline:3px solid #d4af37;outline-offset:1px}
+.psh .t{font-weight:800;font-size:13px;margin-bottom:8px;color:#6b655b}
 .psh .opts{display:grid;gap:8px}.psh .opts button{padding:13px 0;font-size:15px;border-radius:12px;border:1px solid #e6dfd0;background:#fff;color:#1d1b18;font-weight:700;font-family:inherit}
 .psh .opts button.on{background:#1d1b18;color:#fff;border-color:#1d1b18}
 .psh .clr{margin-top:8px;width:100%;border:1px solid #efc3bb;color:#b4372a;background:#fff;border-radius:12px;padding:11px;font-weight:800;font-family:inherit}
@@ -447,7 +447,8 @@ function pGrid(days,tap,mini){
   var h='<div class="pg'+(mini?' mini':'')+'"><div></div><div class="h">朝</div><div class="h">昼</div><div class="h">夜</div>';
   days.forEach(function(d,i){
     h+='<div class="dl'+(d.isToday?' today':'')+'">'+esc(d.label)+'</div>';
-    PSLOT.forEach(function(sl){ h+=pCell(d[sl[0]],d.past,tap,'pTap('+i+',\''+sl[0]+'\')'); });
+    PSLOT.forEach(function(sl){ var c=pCell(d[sl[0]],d.past,tap,'pTap('+i+',\''+sl[0]+'\')'); if(tap&&PSHEET&&PSHEET.i===i&&PSHEET.k===sl[0]) c=c.replace('class="pc','class="pc sel'); h+=c; });
+    if(tap&&PSHEET&&PSHEET.i===i) h+=pSheet();
   });
   return h+'</div>';
 }
@@ -476,7 +477,6 @@ function pTap(i,k){
   var x=d[k]||(d[k]={s:'',must:'',keto:''});
   PWARN='';
   if(PSTEP===1||PSTEP===2){
-    if(PSTEP===2&&x.must){ PWARN='「'+x.must+'」で必ず食べる食事です。変えるときは①に戻ってください。'; render(); return; }
     PSHEET={i:i,k:k}; render(); return;
   }
   var before=pWarnings(PD).length;
@@ -500,7 +500,7 @@ function pChoose(v){
 function pSheet(){
   if(!PSHEET) return '';
   var d=PD.weeks[PWK].days[PSHEET.i], x=d[PSHEET.k]||{}, nm={b:'朝',l:'昼',d:'夜'}[PSHEET.k];
-  var h='<div class="psh-bg" onclick="PSHEET=null;render()"></div><div class="psh"><div class="t">'+esc(d.label)+' '+nm+(PSTEP===1?' ・ 必ず食べる':'')+'</div>';
+  var h='<div class="psh"><div class="t">'+esc(d.label)+' '+nm+(PSTEP===1?' ・ 必ず食べる':'')+'</div>';
   if(PSTEP===1){ h+='<div class="opts" style="grid-template-columns:repeat(3,1fr)">'; ['外食','自宅','その他'].forEach(function(m){ h+='<button type="button" class="'+(x.must===m?'on':'')+'" onclick="pChoose(\''+m+'\')">'+m+'</button>'; }); }
   else { h+='<div class="opts" style="grid-template-columns:1fr 1fr"><button type="button" class="'+(x.s==='fast'?'on':'')+'" onclick="pChoose(\'fast\')">ファスティング</button><button type="button" class="'+(x.s==='eat'?'on':'')+'" onclick="pChoose(\'eat\')">食べる</button>'; }
   return h+'</div><button type="button" class="clr" onclick="pChoose(\'clear\')">空にする</button></div>';
@@ -532,7 +532,6 @@ function viewPlan(){
   h+='<div class="row" style="gap:6px;margin-top:8px">';
   if(PSTEP>1) h+='<button type="button" class="ghost" onclick="PSTEP--;PWARN=\'\';render()">戻る</button>';
   if(PSTEP<3) h+='<button type="button" class="ghost" onclick="PSTEP++;PWARN=\'\';render()">次へ</button>';
-  h+=pSheet();
   h+='</div><button type="button" class="btn up" onclick="savePlan()" '+(BUSY?'disabled':'')+'>この予定で保存する</button>';
   h+='<p class="muted" style="margin:6px 0 0">保存したあとも、いつでも直せます。毎朝、その日の予定をお送りします。</p></div>';
   return h;
