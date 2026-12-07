@@ -430,7 +430,14 @@ var PSLOT=[['b','朝',8],['l','昼',12.5],['d','夜',19]];
 function loadPlan(){
   if(!TOKEN||!beta()||PENDING.p||PW) return;
   PENDING.p=true;
-  call('planWeek',{token:TOKEN}).then(function(v){ PENDING.p=false; PLAN_TRIED=true; PW=(v&&v.enabled)?v:null; if(TAB==='kyou'&&!ME) render(); }).catch(function(){ PENDING.p=false; PLAN_TRIED=true; if(TAB==='kyou'&&!ME) render(); });
+  call('planWeek',{token:TOKEN}).then(function(v){ PENDING.p=false; PLAN_TRIED=true; PW=(v&&v.enabled)?v:null; var wp=wantPlan(); if(PW&&wp&&!wantPlan.done){ wantPlan.done=true; openPlan(wp-1); return; } if(TAB==='kyou'&&!ME) render(); }).catch(function(){ PENDING.p=false; PLAN_TRIED=true; if(TAB==='kyou'&&!ME) render(); });
+}
+/* 朝のメッセージ・土曜のお知らせから：plan=1 今週の予定、plan=2 来週の予定 を開く */
+function wantPlan(){
+  var q=location.search||'', st='';
+  try{ st=new URLSearchParams(q).get('liff.state')||''; }catch(e){}
+  var m=(q.match(/[?&]plan=(\d)/)||st.match(/[?&]plan=(\d)/)||[])[1];
+  return m?+m:0;
 }
 function pCopy(w){ return JSON.parse(JSON.stringify(w)); }
 function pCell(x,past,tap,onclick){
