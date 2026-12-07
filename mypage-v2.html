@@ -248,7 +248,7 @@ var HUNG = [[1,'ない'],[2,'少し'],[3,'ふつう'],[4,'強い'],[5,'とても
 var BKIND = '', BDAY = '', PICK = null, BUSY = false;
 var MEALS3 = [['b','朝'],['l','昼'],['d','夕']];
 /* v16.10：過去の日をスライドして直す・履歴の日ごとの記録（いまは山本さんだけ。全員にするときは BETA_ALL=true） */
-var BETA_ALL = false, MDAY = '', HDN = 7;
+var BETA_ALL = Date.now() >= Date.parse('2026-12-08T00:00:00+09:00'),   // 12/8 0時から全員 MDAY = '', HDN = 7;
 var PW = null, PD = null, PSTEP = 1, PWK = 0, PLAN_OPEN = false, PWARN = '', PSHEET = null;
 var ML = null, ED = null, ED_DEL = false;
 var PLAN_TRIED = false;   // v16.12 ML/ED＝食事の記録（1件ずつ）と直す画面
