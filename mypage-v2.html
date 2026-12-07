@@ -476,11 +476,10 @@ function pTap(i,k){
   var d=PD.weeks[PWK].days[i]; if(!d||d.past) return;
   var x=d[k]||(d[k]={s:'',must:'',keto:''});
   PWARN='';
-  if(PSTEP===1||PSTEP===2){
-    PSHEET={i:i,k:k}; render(); return;
-  }
+  if(PSTEP===1){ PSHEET={i:i,k:k}; render(); return; }
   var before=pWarnings(PD).length;
-  if(PSTEP===3){ if(x.s!=='eat'){ PWARN='ファスティングの食事です。食べる食事だけ「ケト」にできます。'; render(); return; } x.keto = x.keto==='ok'?'':'ok'; }
+  if(PSTEP===2){ if(x.s==='fast') d[k]={s:'',must:'',keto:''}; else d[k]={s:'fast',must:'',keto:''}; }   // ②：押したらF。Fをもう一度押すと空に戻る
+  else if(PSTEP===3){ if(x.s!=='eat'){ PWARN='ファスティングの食事です。食べる食事だけ「ケト」にできます。'; render(); return; } x.keto = x.keto==='ok'?'':'ok'; }
   else { d[k]={s:'',must:'',keto:''}; }   // ④消す
   var w=pWarnings(PD); PWARN = w.length>before ? w[w.length-1] : '';
   render();
@@ -518,7 +517,7 @@ function savePlan(){
     BUSY=false; if(v&&v.enabled){ PW=v; } PLAN_OPEN=false; PD=null; MSG='予定を保存しました。いつでも直せます。'; render(); window.scrollTo(0,0);
   }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
 }
-var PSTEP_TXT=['','会食や家族の食事など、<b>必ず食べる食事</b>のマスを押してください。','残りの食事で、<b>ファスティングする食事</b>のマスを押してください。','<b>ケトジェニックで食べる食事</b>のマスを押してください。押すと「食べる」が「ケト」に変わります。もう一度押すと「食べる」に戻ります。','<span style="color:#b4372a">押したマスが<b>空になります</b>。まとめて消すときに使ってください。</span>'];
+var PSTEP_TXT=['','会食や家族の食事など、<b>必ず食べる食事</b>のマスを押してください。','<b>ファスティングする食事</b>のマスを押してください。押すと「F」になります。もう一度押すと空に戻ります。','<b>ケトジェニックで食べる食事</b>のマスを押してください。押すと「食べる」が「ケト」に変わります。もう一度押すと「食べる」に戻ります。','<span style="color:#b4372a">押したマスが<b>空になります</b>。まとめて消すときに使ってください。</span>'];
 function viewPlan(){
   var w=PD.weeks[PWK], h='<div class="card"><div class="row"><h2>1週間の予定を組む</h2><button type="button" class="ghost" style="width:auto;padding:4px 10px" onclick="PLAN_OPEN=false;PD=null;render()">閉じる</button></div>';
   h+='<div class="wk2">'; PD.weeks.forEach(function(x,i){ h+='<button type="button" class="'+(i===PWK?'on':'')+'" onclick="PWK='+i+';PWARN=\'\';render()">'+esc(x.label)+'（'+esc(md(x.from))+'〜）</button>'; }); h+='</div>';
