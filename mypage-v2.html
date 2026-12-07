@@ -222,7 +222,7 @@ var BKIND = '', BDAY = '', PICK = null, BUSY = false;
 var MEALS3 = [['b','朝'],['l','昼'],['d','夕']];
 /* v16.10：過去の日をスライドして直す・履歴の日ごとの記録（いまは山本さんだけ。全員にするときは BETA_ALL=true） */
 var BETA_ALL = false, MDAY = '', HDN = 7;
-var PW = null, PD = null, PSTEP = 1, PWK = 0, PLAN_OPEN = false, PWARN = '';
+var PW = null, PD = null, PSTEP = 1, PWK = 0, PLAN_OPEN = false, PWARN = ''; var PLAN_TRIED = false;
 function beta(){ return BETA_ALL || (D && String(D.name||'').replace(/\s/g,'')==='山本裕司'); }
 var WD = ['日','月','火','水','木','金','土'];
 
@@ -271,7 +271,7 @@ function todoPlanView(){
   var t=PW&&PW.weeks&&PW.weeks[0]?PW.weeks[0].days.filter(function(d){return d.isToday;})[0]:null;
   var any=t&&(t.b.s||t.l.s||t.d.s);
   var h='<div class="card todo"><div class="l">きょうの予定'+(t?'　・　'+esc(t.label):'')+'</div>';
-  if(!PW){ return h+'<div class="txt">'+(PENDING.p?'読み込み中…':'予定を読めませんでした。')+'</div></div>'; }
+  if(!PW){ return h+'<div class="txt">'+((PENDING.p||!TOKEN||!PLAN_TRIED)?'読み込み中…':'予定を読めませんでした。開き直してください。')+'</div></div>'; }
   if(!any){ return h+'<div class="txt">きょうの予定はまだありません。</div><button type="button" class="btn" style="background:#d4af37;color:#0b0a08" onclick="openPlan(0)">予定を組む</button></div>'; }
   function circ(k,label){
     var x=t[k]||{}, cls='off', s='—';
@@ -400,7 +400,7 @@ var PSLOT=[['b','朝',8],['l','昼',12.5],['d','夜',19]];
 function loadPlan(){
   if(!TOKEN||!beta()||PENDING.p||PW) return;
   PENDING.p=true;
-  call('planWeek',{token:TOKEN}).then(function(v){ PENDING.p=false; PW=(v&&v.enabled)?v:null; if(TAB==='kyou'&&!ME) render(); }).catch(function(){ PENDING.p=false; });
+  call('planWeek',{token:TOKEN}).then(function(v){ PENDING.p=false; PLAN_TRIED=true; PW=(v&&v.enabled)?v:null; if(TAB==='kyou'&&!ME) render(); }).catch(function(){ PENDING.p=false; PLAN_TRIED=true; if(TAB==='kyou'&&!ME) render(); });
 }
 function pCopy(w){ return JSON.parse(JSON.stringify(w)); }
 function pCell(x,past,tap,onclick){
