@@ -114,7 +114,7 @@ h2{font-size:12px;color:var(--gold);margin:0 0 6px;letter-spacing:.06em;font-wei
 .pc.tap{cursor:pointer}
 .pc.must{box-shadow:inset 0 0 0 2px #1d1b18}
 .mini .pc{min-height:30px;font-size:11px}
-.steps{display:flex;gap:4px;margin:4px 0 8px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 8px}
 .steps button{flex:1;padding:6px 2px;font-size:12px;border-radius:9px}
 .steps button.on{background:#1d1b18;color:#fff;border-color:#1d1b18}
 .wk2{display:flex;gap:6px;margin:0 0 6px}
@@ -140,6 +140,14 @@ h2{font-size:12px;color:var(--gold);margin:0 0 6px;letter-spacing:.06em;font-wei
 .phs .plus{border:1.5px dashed #c9bfa8;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8a7f68;font-size:12px;font-weight:700;cursor:pointer;background:#fff}
 .mdel{color:#b4372a;text-align:center;font-size:13px;font-weight:700;margin-top:12px;background:none;border:0;width:100%}
 .warn{background:#fff6e6;border:1px solid #efc98a;color:#7a4a06;border-radius:10px;padding:7px 10px;font-size:12.5px;margin:6px 0}
+.psh-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50}
+.psh{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));z-index:51;max-width:560px;margin:0 auto}
+.psh .t{font-weight:800;font-size:15px;margin-bottom:10px}
+.psh .opts{display:grid;gap:8px}.psh .opts button{padding:13px 0;font-size:15px;border-radius:12px;border:1px solid #e6dfd0;background:#fff;color:#1d1b18;font-weight:700;font-family:inherit}
+.psh .opts button.on{background:#1d1b18;color:#fff;border-color:#1d1b18}
+.psh .clr{margin-top:8px;width:100%;border:1px solid #efc3bb;color:#b4372a;background:#fff;border-radius:12px;padding:11px;font-weight:800;font-family:inherit}
+.steps button{font-size:11px;white-space:nowrap;letter-spacing:-.02em}
+.steps button.del.on{background:#b4372a;border-color:#b4372a;color:#fff}
 .plg{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--muted);margin:2px 0 4px}
 .plg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px;vertical-align:-1px;border:1px solid #ddd}
 .mealrow b{width:2em}
@@ -241,7 +249,7 @@ var BKIND = '', BDAY = '', PICK = null, BUSY = false;
 var MEALS3 = [['b','朝'],['l','昼'],['d','夕']];
 /* v16.10：過去の日をスライドして直す・履歴の日ごとの記録（いまは山本さんだけ。全員にするときは BETA_ALL=true） */
 var BETA_ALL = false, MDAY = '', HDN = 7;
-var PW = null, PD = null, PSTEP = 1, PWK = 0, PLAN_OPEN = false, PWARN = '';
+var PW = null, PD = null, PSTEP = 1, PWK = 0, PLAN_OPEN = false, PWARN = '', PSHEET = null;
 var ML = null, ED = null, ED_DEL = false;
 var PLAN_TRIED = false;   // v16.12 ML/ED＝食事の記録（1件ずつ）と直す画面
 function beta(){ return BETA_ALL || (D && String(D.name||'').replace(/\s/g,'')==='山本裕司'); }
@@ -297,7 +305,7 @@ function todoPlanView(){
   function circ(k,label){
     var x=t[k]||{}, cls='off', s='—';
     if(x.s==='fast'){ cls='off'; s='ファスティング'; }
-    else if(x.s==='eat'){ cls='on'; s=(x.keto==='ng'?'ケト外':(x.keto==='ok'?'ケト':'食べる'))+(x.must?'・'+x.must:''); }
+    else if(x.s==='eat'){ cls='on'; s=(x.keto==='ok'?'ケト':'食べる')+(x.must?'・'+x.must:''); }
     return '<div class="c"><div class="n">'+label+'</div><div class="ring '+cls+'"></div><div class="s">'+esc(s)+'</div></div>';
   }
   return h+'<div class="circs" style="margin-top:6px">'+circ('b','朝')+circ('l','昼')+circ('d','夜')+'</div></div>';
@@ -428,7 +436,7 @@ function pCopy(w){ return JSON.parse(JSON.stringify(w)); }
 function pCell(x,past,tap,onclick){
   x=x||{}; var cls='pc', t='—', sub='';
   if(x.s==='fast'){ cls+=' f'; t='F'; }
-  else if(x.s==='eat'){ cls+= x.keto==='ng'?' n':(x.keto==='ok'?' k':' e'); t= x.keto==='ng'?'ケト外':(x.keto==='ok'?'ケト':'食べる'); }
+  else if(x.s==='eat'){ cls+= x.keto==='ok'?' k':' e'; t= x.keto==='ok'?'ケト':'食べる'; }
   else cls+=' u';
   if(x.must){ cls+=' must'; sub=x.must; }
   if(past) cls+=' past';
@@ -443,7 +451,7 @@ function pGrid(days,tap,mini){
   });
   return h+'</div>';
 }
-function pLegend(){ return '<div class="plg"><span><i style="background:#f1efe8"></i>F＝ファスティング</span><span><i style="background:#faf2dc"></i>ケト</span><span><i style="background:#fbe9e2"></i>ケト外</span><span><i style="box-shadow:inset 0 0 0 2px #1d1b18"></i>必ず食べる</span></div>'; }
+function pLegend(){ return '<div class="plg"><span><i style="background:#f1efe8"></i>F＝ファスティング</span><span><i style="background:#fff"></i>食べる</span><span><i style="background:#faf2dc"></i>ケト</span><span><i style="box-shadow:inset 0 0 0 2px #1d1b18"></i>必ず食べる</span></div>'; }
 function pAllDays(w){ var a=[]; (w.weeks||[]).forEach(function(x){ a=a.concat(x.days); }); return a; }
 function pWarnings(w){
   var days=pAllDays(w), out=[], eats=[], prevOne=false, prevLabel='';
@@ -466,15 +474,39 @@ function openPlan(wk){ if(!PW) return; PD=pCopy(PW); PSTEP=1; PWK=wk||0; PLAN_OP
 function pTap(i,k){
   var d=PD.weeks[PWK].days[i]; if(!d||d.past) return;
   var x=d[k]||(d[k]={s:'',must:'',keto:''});
+  PWARN='';
+  if(PSTEP===1||PSTEP===2){
+    if(PSTEP===2&&x.must){ PWARN='「'+x.must+'」で必ず食べる食事です。変えるときは①に戻ってください。'; render(); return; }
+    PSHEET={i:i,k:k}; render(); return;
+  }
   var before=pWarnings(PD).length;
-  if(PSTEP===1){ var order=['','会食','家族','その他']; x.must=order[(order.indexOf(x.must||'')+1)%order.length]; if(x.must){ x.s='eat'; if(!x.keto) x.keto='ng'; } }
-  else if(PSTEP===2){ if(x.must){ PWARN='「'+x.must+'」で必ず食べる食事です。変えるときは①に戻ってください。'; render(); return; } x.s = x.s==='fast'?'eat':'fast'; if(x.s==='eat'&&!x.keto) x.keto='ok'; }
-  else { if(x.s!=='eat'){ PWARN='ファスティングの食事です。食べる食事だけ選べます。'; render(); return; } x.keto = x.keto==='ok'?'ng':'ok'; }
+  if(PSTEP===3){ if(x.s!=='eat'){ PWARN='ファスティングの食事です。食べる食事だけ「ケト」にできます。'; render(); return; } x.keto = x.keto==='ok'?'':'ok'; }
+  else { d[k]={s:'',must:'',keto:''}; }   // ④消す
   var w=pWarnings(PD); PWARN = w.length>before ? w[w.length-1] : '';
   render();
 }
+function pChoose(v){
+  if(!PSHEET) return;
+  var d=PD.weeks[PWK].days[PSHEET.i], k=PSHEET.k, x=d[k]||(d[k]={s:'',must:'',keto:''});
+  var before=pWarnings(PD).length;
+  if(v==='clear') d[k]={s:'',must:'',keto:''};
+  else if(PSTEP===1){ x.s='eat'; x.must=v; }
+  else if(v==='fast'){ x.s='fast'; x.must=''; x.keto=''; }
+  else if(v==='eat'){ x.s='eat'; }
+  PSHEET=null;
+  var w=pWarnings(PD); PWARN = w.length>before ? w[w.length-1] : '';
+  render();
+}
+function pSheet(){
+  if(!PSHEET) return '';
+  var d=PD.weeks[PWK].days[PSHEET.i], x=d[PSHEET.k]||{}, nm={b:'朝',l:'昼',d:'夜'}[PSHEET.k];
+  var h='<div class="psh-bg" onclick="PSHEET=null;render()"></div><div class="psh"><div class="t">'+esc(d.label)+' '+nm+(PSTEP===1?' ・ 必ず食べる':'')+'</div>';
+  if(PSTEP===1){ h+='<div class="opts" style="grid-template-columns:repeat(3,1fr)">'; ['外食','自宅','その他'].forEach(function(m){ h+='<button type="button" class="'+(x.must===m?'on':'')+'" onclick="pChoose(\''+m+'\')">'+m+'</button>'; }); }
+  else { h+='<div class="opts" style="grid-template-columns:1fr 1fr"><button type="button" class="'+(x.s==='fast'?'on':'')+'" onclick="pChoose(\'fast\')">ファスティング</button><button type="button" class="'+(x.s==='eat'?'on':'')+'" onclick="pChoose(\'eat\')">食べる</button>'; }
+  return h+'</div><button type="button" class="clr" onclick="pChoose(\'clear\')">空にする</button></div>';
+}
 function pFill(){   // まだ決めていない食事を、今のステップに合わせて一度に埋める
-  PD.weeks[PWK].days.forEach(function(d){ if(d.past) return; PSLOT.forEach(function(sl){ var x=d[sl[0]]||(d[sl[0]]={s:'',must:'',keto:''}); if(!x.s){ x.s='eat'; x.keto='ok'; } }); });
+  PD.weeks[PWK].days.forEach(function(d){ if(d.past) return; PSLOT.forEach(function(sl){ var x=d[sl[0]]||(d[sl[0]]={s:'',must:'',keto:''}); if(!x.s){ x.s='eat'; x.keto=''; } }); });
   render();
 }
 function savePlan(){
@@ -486,20 +518,21 @@ function savePlan(){
     BUSY=false; if(v&&v.enabled){ PW=v; } PLAN_OPEN=false; PD=null; MSG='予定を保存しました。いつでも直せます。'; render(); window.scrollTo(0,0);
   }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
 }
-var PSTEP_TXT=['','会食や家族の食事など、<b>必ず食べる食事</b>を押してください（押すたびに 会食→家族→その他→なし）。','残りの食事で、<b>ファスティングする食事</b>を押してください（押すたびに F ⇔ 食べる）。','食べる食事を、<b>ケトでいけるか</b>で分けてください（押すたびに ケト ⇔ ケト外）。'];
+var PSTEP_TXT=['','会食や家族の食事など、<b>必ず食べる食事</b>のマスを押してください。','残りの食事で、<b>ファスティングする食事</b>のマスを押してください。','<b>ケトジェニックで食べる食事</b>のマスを押してください。押すと「食べる」が「ケト」に変わります。もう一度押すと「食べる」に戻ります。','<span style="color:#b4372a">押したマスが<b>空になります</b>。まとめて消すときに使ってください。</span>'];
 function viewPlan(){
   var w=PD.weeks[PWK], h='<div class="card"><div class="row"><h2>1週間の予定を組む</h2><button type="button" class="ghost" style="width:auto;padding:4px 10px" onclick="PLAN_OPEN=false;PD=null;render()">閉じる</button></div>';
   h+='<div class="wk2">'; PD.weeks.forEach(function(x,i){ h+='<button type="button" class="'+(i===PWK?'on':'')+'" onclick="PWK='+i+';PWARN=\'\';render()">'+esc(x.label)+'（'+esc(md(x.from))+'〜）</button>'; }); h+='</div>';
-  h+='<div class="steps">'; [['1','① 必ず食べる'],['2','② ファスティング'],['3','③ ケト']].forEach(function(x){ h+='<button type="button" class="'+(PSTEP===+x[0]?'on':'')+'" onclick="PSTEP='+x[0]+';PWARN=\'\';render()">'+x[1]+'</button>'; }); h+='</div>';
+  h+='<div class="steps">'; [['1','①必ず食べる'],['2','②ファスティング'],['3','③ケト'],['4','④消す']].forEach(function(x){ h+='<button type="button" class="'+(PSTEP===+x[0]?'on':'')+(x[0]==='4'?' del':'')+'" onclick="PSTEP='+x[0]+';PWARN=\'\';PSHEET=null;render()">'+x[1]+'</button>'; }); h+='</div>';
   h+='<p class="muted" style="margin:0 0 4px">'+PSTEP_TXT[PSTEP]+'</p>';
   if(PWARN) h+='<div class="warn">'+esc(PWARN)+'</div>';
   h+=pGrid(w.days,true,false)+pLegend();
-  if(PSTEP===2) h+='<button type="button" class="ghost" onclick="pFill()">まだ決めていない食事を「食べる（ケト）」にする</button>';
+  if(PSTEP===2) h+='<button type="button" class="ghost" onclick="pFill()">まだ決めていない食事を「食べる」にする</button>';
   var ws=pWarnings(PD);
   if(ws.length){ h+='<div class="warn"><b>注意</b><br>'+ws.map(esc).join('<br>')+'</div>'; }
   h+='<div class="row" style="gap:6px;margin-top:8px">';
   if(PSTEP>1) h+='<button type="button" class="ghost" onclick="PSTEP--;PWARN=\'\';render()">戻る</button>';
   if(PSTEP<3) h+='<button type="button" class="ghost" onclick="PSTEP++;PWARN=\'\';render()">次へ</button>';
+  h+=pSheet();
   h+='</div><button type="button" class="btn up" onclick="savePlan()" '+(BUSY?'disabled':'')+'>この予定で保存する</button>';
   h+='<p class="muted" style="margin:6px 0 0">保存したあとも、いつでも直せます。毎朝、その日の予定をお送りします。</p></div>';
   return h;
