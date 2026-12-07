@@ -680,7 +680,7 @@ function viewKyou(){
   /* 朝のメッセージ「1週間の予定を見る」（plan=1）：見るだけの画面をすぐ出す／土曜の「予定を立てる」（plan=2）：来週の予定を組む画面 */
   var wpv=beta()?wantPlan():0;
   if(wpv && !PW && !PENDING.p) loadPlan();
-  if(wpv===2 && PW && !wantPlan.done){ wantPlan.done=true; PD=pCopy(PW); PSTEP=1; PWK=1; PLAN_OPEN=true; PWARN=''; }
+  if((wpv===2||wpv===3) && PW && !wantPlan.done){ wantPlan.done=true; PD=pCopy(PW); PSTEP=1; PWK=(wpv===2?1:0); PLAN_OPEN=true; PWARN=''; }   // plan=3：今週を直す
   if(wpv===1 && !PV_CLOSED && !PLAN_OPEN) return '<div class="kyou">'+planOnly()+'</div>';
   if(beta()&&PLAN_OPEN&&PD) return '<div class="kyou">'+viewPlan()+'</div>';
   if(beta()&&ED) return '<div class="kyou">'+edView()+'</div>';
