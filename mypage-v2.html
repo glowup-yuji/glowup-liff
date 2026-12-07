@@ -46,9 +46,9 @@ h2{font-size:12px;color:var(--gold);margin:0 0 6px;letter-spacing:.06em;font-wei
 .meals .v{font-size:15px;font-weight:800;margin-top:1px}
 .meals .v.none{color:var(--muted);font-weight:700;font-size:13px}
 .meals .v.wait{color:#b08d2e}
-.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.g3 a{display:block;background:#0b0a08;color:#fff;border-radius:12px;padding:14px 4px;text-align:center;font-weight:700;font-size:12.5px;line-height:1.35;text-decoration:none}
-.g3 a em{display:block;font-style:normal;color:#d4af37;font-size:10px;font-weight:700;letter-spacing:.04em;margin-bottom:2px}
+.g3{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.g3 a,.g3 button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;box-sizing:border-box;background:#0b0a08;color:#fff;border:0;border-radius:12px;padding:14px 4px;text-align:center;font:inherit;font-weight:700;font-size:12.5px;line-height:1.35;text-decoration:none;cursor:pointer;appearance:none;-webkit-appearance:none}
+.g3 a em,.g3 button em{display:block;font-style:normal;color:#d4af37;font-size:10px;font-weight:700;letter-spacing:.04em;margin-bottom:2px}
 .goal{font-size:13.5px}
 .goal b{font-weight:800}
 .seg{display:flex;gap:4px}
@@ -166,21 +166,28 @@ header small{margin-top:1px}
 .tabs{padding:6px 14px 4px}
 .tabs button{padding:8px 0}
 main{padding:0 14px 16px}
-.kyou .card{padding:8px 10px;margin-bottom:6px}
-.kyou .todo{padding:8px 10px 6px}
+.kyou .card{padding:6px 10px;margin-bottom:4px}
+.kyou .todo{padding:6px 10px 4px}
 .kyou .todo .l{font-size:11px;letter-spacing:.04em}
 .kyou .todo .txt{font-size:13.5px;line-height:1.35;margin:3px 0 6px}
 .kyou .circs{padding:0}
 .kyou .circs .n{margin-bottom:2px}
 .kyou .ring{width:26px;height:26px;margin:0 auto 2px}
-.kyou .stat{margin-bottom:4px}
+.kyou .stat{margin-bottom:2px}
 .kyou .stat>div{padding:5px 4px}
 .kyou .stat .v{font-size:15px}
 .kyou .stat .sub{font-size:10.5px}
 .kyou .meals{margin:2px 0 4px}
 .kyou .meals>div{padding:6px 2px}
-.kyou .g3 a{padding:9px 4px}
-.recrow{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 6px}
+.kyou .g3{gap:4px}
+.kyou .g3 a,.kyou .g3 button{padding:5px 3px;font-size:12px;line-height:1.2}
+.kyou .g3 a em,.kyou .g3 button em{font-size:9px;margin-bottom:0}
+.howto .hstep{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px}
+.howto .hn{flex:none;width:34px;height:34px;border-radius:50%;background:#0b0a08;color:#d4af37;font-size:18px;font-weight:800;line-height:34px;text-align:center}
+.howto .hstep b{display:block;font-size:15.5px;line-height:1.35;margin:4px 0 4px}
+.howto .hstep p{margin:0;font-size:14px;line-height:1.6}
+.howto .hstep .note{margin-top:8px;background:#fbf6e8;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.55}
+.recrow{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 4px}
 .recbtn{width:auto;display:inline-block;padding:4px 12px;font-size:13px;border-radius:999px}
 .shade{position:fixed;inset:0;background:rgba(29,27,24,.45);z-index:40}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--bg);border-radius:18px 18px 0 0;padding:6px 16px 16px;box-shadow:0 -8px 28px rgba(0,0,0,.18);max-height:88vh;overflow:auto}
@@ -241,7 +248,7 @@ var GUIDES = {
 var NET_ERR = '通信がうまくいきませんでした。電波のよいところで、もう一度開いてください。';
 var OPEN_ERR = 'LINEの確認ができませんでした。公式LINEのトークの「マイページ」から、もう一度開いてください。';
 var TOKEN = '', TAB = 'kyou', D = null, H = null, T = null, ERR = '', DETAIL = '', AUTH_PATH = 'none', MSG = '', STALE_NOTE = '', STALE_ERR = '';
-var ME = null, GOAL_OPEN = false, GR = 14, TIP = null, REC = false, REC_ARMED = false;
+var ME = null, GOAL_OPEN = false, GR = 14, TIP = null, REC = false, REC_ARMED = false, HOWTO = false, HOWTO_ARMED = false;
 var RS = {w:'', f:'', c:0, h:0};
 var COND = [[1,'悪い'],[2,'やや悪い'],[3,'ふつう'],[4,'良い'],[5,'とても良い']];
 var HUNG = [[1,'ない'],[2,'少し'],[3,'ふつう'],[4,'強い'],[5,'とても強い']];
@@ -684,6 +691,7 @@ function viewKyou(){
   if(wpv===1 && !PV_CLOSED && !PLAN_OPEN) return '<div class="kyou">'+planOnly()+'</div>';
   if(beta()&&PLAN_OPEN&&PD) return '<div class="kyou">'+viewPlan()+'</div>';
   if(beta()&&ED) return '<div class="kyou">'+edView()+'</div>';
+  if(!HOWTO_ARMED){ HOWTO_ARMED=true; if(wantHowto()) HOWTO=true; }
   if(!REC_ARMED){ REC_ARMED=true; if(wantRec()){ fillRec(); REC=true; } }
   var w=lastW(), tr=(D.weights&&D.weights.trend)||{}, z=D.zoom||{}, g=D.goal||{};
   var h=todoView();
@@ -717,6 +725,7 @@ function viewKyou(){
   }
   if(beta()) h+=planCard();
   h+='<div class="card"><h2>ガイド</h2><div class="g3">';
+  h+='<button type="button" onclick="openHowto()"><em>案内</em>使い方ガイド</button>';
   h+='<a href="'+esc(GUIDES.keto)+'" target="_blank" rel="noopener"><em>PDF</em>食事ガイド</a>';
   h+='<a href="'+esc(GUIDES.road)+'" target="_blank" rel="noopener"><em>PDF</em>進め方</a>';
   h+='<a href="'+esc(GUIDES.fastex)+'" target="_blank" rel="noopener"><em>画像</em>FAST例</a>';
@@ -733,6 +742,7 @@ function viewKyou(){
   }
   h+='</div>';
   if(REC) h+=recSheet();
+  if(HOWTO) h+=howtoSheet();
   return '<div class="kyou">'+h+'</div>';
 }
 
@@ -749,6 +759,35 @@ function wantRec(){
   var q=location.search||'', st='';
   try{ st=new URLSearchParams(q).get('liff.state')||''; }catch(e){}
   return /(?:^|[?&])(?:rec|r)=1(?:&|$)/.test(q) || /(?:^|[?&])(?:rec|r)=1(?:&|$)/.test(st);
+}
+function qpHit(name, value){
+  function hit(s){ return new RegExp('(?:^|[?&])'+name+'='+value+'(?:&|$)').test(s||''); }
+  var q=location.search||'';
+  if(hit(q)) return true;
+  var st='';
+  try{ st=new URLSearchParams(q).get('liff.state')||''; }catch(e){}
+  if(hit(st)) return true;
+  try{ if(hit(decodeURIComponent(st))) return true; }catch(e){}
+  return false;
+}
+function wantHowto(){ return qpHit('guide','howto'); }
+function openHowto(){ HOWTO=true; render(); }
+function closeHowto(){ HOWTO=false; render(); }
+function howtoSheet(){
+  var steps=[
+    ['1','食事は「記録する」から','メニューの「記録する」を押してから写真を送ると、料理名とひとことが返ってきます。ちがっていたら［内容を直す］、まちがえて送ったら［取り消す］。','※「記録する」を押さずに送った写真は記録されません。'],
+    ['2','毎朝7時にメッセージ','昨日のフィードバック、今日の予定、朝の記録（体重など）のボタンを、1通にまとめてお届けします。'],
+    ['3','予定と修正はマイページで','1週間の食事・ファスティングの予定を立てられます。記録した食事の修正や、過去の記録もマイページで見られます。'],
+    ['4','こまったとき','わからないことは、いつでもGLOW UP.のLINEで聞いてください。山本から直接お返事します。']
+  ];
+  var h='<div class="shade" onclick="closeHowto()"></div><div class="sheet howto" role="dialog" aria-label="使い方ガイド">';
+  h+='<div class="grip"></div><div class="row"><h3>使い方ガイド</h3><button type="button" class="ghost" style="width:auto;border:0;background:transparent;padding:4px 0" onclick="closeHowto()">閉じる</button></div>';
+  steps.forEach(function(s){
+    h+='<div class="hstep"><div class="hn">'+s[0]+'</div><div><b>'+esc(s[1])+'</b><p>'+esc(s[2])+'</p>';
+    if(s[3]) h+='<p class="note">'+esc(s[3])+'</p>';
+    h+='</div></div>';
+  });
+  return h+'</div>';
 }
 function fillRec(){
   var t=todayWeight(), p=parseRecNote(t&&t.note);
