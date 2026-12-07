@@ -430,7 +430,7 @@ var PSLOT=[['b','朝',8],['l','昼',12.5],['d','夜',19]];
 function loadPlan(){
   if(!TOKEN||!beta()||PENDING.p||PW) return;
   PENDING.p=true;
-  call('planWeek',{token:TOKEN}).then(function(v){ PENDING.p=false; PLAN_TRIED=true; PW=(v&&v.enabled)?v:null; var wp=wantPlan(); if(PW&&wp&&!wantPlan.done){ wantPlan.done=true; openPlan(wp-1); return; } if(TAB==='kyou'&&!ME) render(); }).catch(function(){ PENDING.p=false; PLAN_TRIED=true; if(TAB==='kyou'&&!ME) render(); });
+  call('planWeek',{token:TOKEN}).then(function(v){ PENDING.p=false; PLAN_TRIED=true; PW=(v&&v.enabled)?v:null; if(TAB==='kyou'&&(!ME||wantPlan())) render(); }).catch(function(){ PENDING.p=false; PLAN_TRIED=true; if(TAB==='kyou'&&!ME) render(); });
 }
 /* 朝のメッセージ・土曜のお知らせから：plan=1 今週の予定、plan=2 来週の予定 を開く */
 function wantPlan(){
@@ -540,6 +540,17 @@ function viewPlan(){
   if(PSTEP<3) h+='<button type="button" class="ghost" onclick="PSTEP++;PWARN=\'\';render()">次へ</button>';
   h+='</div><button type="button" class="btn up" onclick="savePlan()" '+(BUSY?'disabled':'')+'>この予定で保存する</button>';
   h+='<p class="muted" style="margin:6px 0 0">保存したあとも、いつでも直せます。毎朝、その日の予定をお送りします。</p></div>';
+  return h;
+}
+var PV_CLOSED=false;
+function planOnly(){
+  if(!PW) return '<div class="card"><h2>1週間の予定</h2><p class="muted">予定を読み込み中…</p></div>';
+  var h='';
+  PW.weeks.forEach(function(w,i){
+    h+='<div class="card"><div class="row"><h2>'+(i===0?'今週の予定':'来週の予定')+'</h2><span class="muted">'+esc(md(w.from))+'〜'+esc(md(w.to))+'</span></div>';
+    h+=pGrid(w.days,false,true)+'</div>';
+  });
+  h+='<div class="row" style="gap:6px"><button type="button" class="ghost" onclick="PV_CLOSED=true;openPlan(0)">予定を直す</button><button type="button" class="btn" onclick="PV_CLOSED=true;render();window.scrollTo(0,0)">マイページへ</button></div>';
   return h;
 }
 function planCard(){
@@ -666,6 +677,11 @@ function saveGoal(){
 }
 
 function viewKyou(){
+  /* 朝のメッセージ「1週間の予定を見る」（plan=1）：見るだけの画面をすぐ出す／土曜の「予定を立てる」（plan=2）：来週の予定を組む画面 */
+  var wpv=beta()?wantPlan():0;
+  if(wpv && !PW && !PENDING.p) loadPlan();
+  if(wpv===2 && PW && !wantPlan.done){ wantPlan.done=true; PD=pCopy(PW); PSTEP=1; PWK=1; PLAN_OPEN=true; PWARN=''; }
+  if(wpv===1 && !PV_CLOSED && !PLAN_OPEN) return '<div class="kyou">'+planOnly()+'</div>';
   if(beta()&&PLAN_OPEN&&PD) return '<div class="kyou">'+viewPlan()+'</div>';
   if(beta()&&ED) return '<div class="kyou">'+edView()+'</div>';
   if(!REC_ARMED){ REC_ARMED=true; if(wantRec()){ fillRec(); REC=true; } }
