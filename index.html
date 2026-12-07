@@ -11,7 +11,7 @@ try{fetch("https://script.google.com/macros/s/AKfycbytwXgcklFUqBaWNb2P67plc8RXNI
     if (!hit) return;
     document.documentElement.classList.add('glowup-v2-pending');
     try{
-      window.__glowupV2HtmlP = fetch('mypage-v2.html?v=plan4',{credentials:'omit'}).then(function(res){
+      window.__glowupV2HtmlP = fetch('mypage-v2.html?v='+Date.now(),{credentials:'omit',cache:'no-store'}).then(function(res){
         if(!res.ok) throw new Error('mypage '+res.status);
         return res.text();
       });
@@ -1206,7 +1206,7 @@ function glowupShowSkeleton(){
 }
 function glowupPrefetchV2(){
   if(glowupPrefetchV2.p) return glowupPrefetchV2.p;
-  var fetchP=window.__glowupV2HtmlP || fetch('mypage-v2.html?v=plan4',{credentials:'omit'}).then(function(res){
+  var fetchP=window.__glowupV2HtmlP || fetch('mypage-v2.html?v='+Date.now(),{credentials:'omit',cache:'no-store'}).then(function(res){
     if(!res.ok) throw new Error('mypage '+res.status);
     return res.text();
   });
