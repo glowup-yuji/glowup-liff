@@ -80,6 +80,49 @@ h2{font-size:12px;color:var(--gold);margin:0 0 6px;letter-spacing:.06em;font-wei
 .ok{color:#1f7a3f;font-size:13px;margin:8px 0}
 .center{text-align:center;padding:40px 8px}
 .mealrow{display:flex;align-items:center;gap:8px;margin:8px 0}
+/* v16.10 日をスライドして選ぶ食事カード・履歴の日ごとの記録 */
+.dayrail{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:4px -2px 6px;padding:0 2px}
+.dayrail::-webkit-scrollbar{display:none}
+.daycard{flex:0 0 88%;scroll-snap-align:center;background:#fff;border:1px solid #eee6d6;border-radius:14px;padding:8px 8px 6px}
+.daycard.on{border-color:var(--gold)}
+.daycard .dh{display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin:0 2px 4px}
+.daycard .dh .muted{font-weight:600}
+.daycard .meals{margin:0}
+.dots{display:flex;justify-content:center;gap:5px;margin:2px 0 6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:#e6dfd0}
+.dots i.on{background:var(--gold)}
+.hday{border-top:1px solid #eee6d6;padding:8px 0}
+.hday:first-child{border-top:0}
+.hday .hh{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.hday .hh b{font-size:14px}
+.hday .meals{margin:6px 0 2px}
+.hday .fx{font-size:12px;color:var(--muted)}
+.hday .ed{width:auto;padding:3px 10px;font-size:12px}
+/* v16.11 1週間の予定 */
+.pg{display:grid;grid-template-columns:62px repeat(3,1fr);gap:4px;margin:6px 0}
+.pg .h{font-size:11px;color:var(--muted);font-weight:700;text-align:center}
+.pg .dl{font-size:12px;font-weight:700;display:flex;align-items:center}
+.pg .dl.today{color:var(--gold)}
+.pc{border:1px solid #eee6d6;border-radius:9px;min-height:40px;padding:3px 2px;text-align:center;font-size:12px;font-weight:800;background:#fff;display:flex;flex-direction:column;justify-content:center;line-height:1.25}
+.pc small{display:block;font-size:10px;font-weight:700}
+.pc.f{background:#f1efe8;color:#5f5e5a}
+.pc.k{background:#faf2dc;color:#7a5d12;border-color:#e3c97a}
+.pc.n{background:#fbe9e2;color:#8a3a1c;border-color:#efb9a4}
+.pc.e{background:#fff;color:#1d1b18}
+.pc.u{color:#b4b2a9;font-weight:600}
+.pc.past{opacity:.45}
+.pc.tap{cursor:pointer}
+.pc.must{box-shadow:inset 0 0 0 2px #1d1b18}
+.mini .pc{min-height:30px;font-size:11px}
+.steps{display:flex;gap:4px;margin:4px 0 8px}
+.steps button{flex:1;padding:6px 2px;font-size:12px;border-radius:9px}
+.steps button.on{background:#1d1b18;color:#fff;border-color:#1d1b18}
+.wk2{display:flex;gap:6px;margin:0 0 6px}
+.wk2 button{flex:1;padding:5px;font-size:13px}
+.wk2 button.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+.warn{background:#fff6e6;border:1px solid #efc98a;color:#7a4a06;border-radius:10px;padding:7px 10px;font-size:12.5px;margin:6px 0}
+.plg{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--muted);margin:2px 0 4px}
+.plg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px;vertical-align:-1px;border:1px solid #ddd}
 .mealrow b{width:2em}
 .mealrow input{font:inherit;flex:1;padding:8px;border:1px solid var(--line);border-radius:8px}
 .seg2{display:flex;gap:4px}
@@ -177,6 +220,10 @@ var COND = [[1,'悪い'],[2,'やや悪い'],[3,'ふつう'],[4,'良い'],[5,'と
 var HUNG = [[1,'ない'],[2,'少し'],[3,'ふつう'],[4,'強い'],[5,'とても強い']];
 var BKIND = '', BDAY = '', PICK = null, BUSY = false;
 var MEALS3 = [['b','朝'],['l','昼'],['d','夕']];
+/* v16.10：過去の日をスライドして直す・履歴の日ごとの記録（いまは山本さんだけ。全員にするときは BETA_ALL=true） */
+var BETA_ALL = false, MDAY = '', HDN = 7;
+var PW = null, PD = null, PSTEP = 1, PWK = 0, PLAN_OPEN = false, PWARN = '';
+function beta(){ return BETA_ALL || (D && String(D.name||'').replace(/\s/g,'')==='山本裕司'); }
 var WD = ['日','月','火','水','木','金','土'];
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -199,6 +246,7 @@ function lastW(){
 function go(tab){ TAB=tab; ME=null; GOAL_OPEN=false; MSG=''; ERR=''; PICK=null; if(tab==='book') loadSlots(); if(tab==='graph'){ loadHistory(); loadEvals(); } render(); window.scrollTo(0,0); }
 
 function todoView(){
+  if(beta()) return todoPlanView();   // v16.11：組んだ1週間の予定から、きょうの分だけを出す
   var eat={b:false,l:true,d:true}, title='きょうのやること', text='まだ届いていません。夜の問いに答えると、ここに出ます。';
   if(T&&T.enabled){
     title='きょうのやること　・　'+(T.title||'');
@@ -217,6 +265,21 @@ function todoView(){
     return '<div class="c"><div class="n">'+label+'</div><div class="ring '+(on?'on':'off')+'"></div><div class="s">'+(on?'あり':'なし')+'</div></div>';
   }
   return '<div class="card todo"><div class="l">'+esc(title)+'</div><div class="txt">'+esc(text).replace(/\n/g,'<br>')+'</div><div class="circs">'+circ('b','朝')+circ('l','昼')+circ('d','夜')+'</div></div>';
+}
+
+function todoPlanView(){
+  var t=PW&&PW.weeks&&PW.weeks[0]?PW.weeks[0].days.filter(function(d){return d.isToday;})[0]:null;
+  var any=t&&(t.b.s||t.l.s||t.d.s);
+  var h='<div class="card todo"><div class="l">きょうの予定'+(t?'　・　'+esc(t.label):'')+'</div>';
+  if(!PW){ return h+'<div class="txt">'+(PENDING.p?'読み込み中…':'予定を読めませんでした。')+'</div></div>'; }
+  if(!any){ return h+'<div class="txt">きょうの予定はまだありません。</div><button type="button" class="btn" style="background:#d4af37;color:#0b0a08" onclick="openPlan(0)">予定を組む</button></div>'; }
+  function circ(k,label){
+    var x=t[k]||{}, cls='off', s='—';
+    if(x.s==='fast'){ cls='off'; s='ファスティング'; }
+    else if(x.s==='eat'){ cls='on'; s=(x.keto==='ng'?'ケト外':(x.keto==='ok'?'ケト':'食べる'))+(x.must?'・'+x.must:''); }
+    return '<div class="c"><div class="n">'+label+'</div><div class="ring '+cls+'"></div><div class="s">'+esc(s)+'</div></div>';
+  }
+  return h+'<div class="circs" style="margin-top:6px">'+circ('b','朝')+circ('l','昼')+circ('d','夜')+'</div></div>';
 }
 
 function mealCell(x){
@@ -243,14 +306,190 @@ function saveMeal(){
   if(miss){ ERR=miss[1]+'を食べた時間を入れてください。'; render(); return; }
   var any=MEALS3.some(function(p){ return ME[p[0]].s; });
   if(!any){ ERR='朝・昼・夕の「なし／食べた」を選んでから、保存してください。'; render(); return; }
-  var f={date:ME.date, note:'', snacks:[]};
+  var f={date:ME.date, note:ME.note||'', snacks:(ME.snacks||[]).map(function(t){return {t:t};})};   // v16.10：間食・ひとことを消さない
   MEALS3.forEach(function(p){ f[p[0]]={s:ME[p[0]].s, t:ME[p[0]].s==='yes'?ME[p[0]].t:''}; });
   if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   BUSY=true; ERR=''; MSG=''; render();
   call('saveMeal',{token:TOKEN,f:f}).then(function(r){
     if(r&&r.meals) D.meals=r.meals;
-    ME=null; BUSY=false; MSG='記録しました。'; render();
+    ME=null; BUSY=false; MSG='記録しました。'; H=null; render();
   }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+}
+
+function mdays(){
+  var M=D&&D.meals, t=(M&&M.today)||todayOf(); if(!t) return [];
+  var p=String(t).split('-'), out=[];
+  for(var i=6;i>=0;i--){ var d=new Date(+p[0],+p[1]-1,+p[2]-i); out.push(d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)); }
+  return out;   // 古い順（右端がきょう）
+}
+function mealOf(day){
+  var M=D&&D.meals, rec=M&&M.recent?M.recent[day]:null;
+  return rec||{b:{s:'',t:''},l:{s:'',t:''},d:{s:'',t:''},snacks:[],note:''};
+}
+function snackN(r){ return ((r&&r.snacks)||[]).length; }
+function dayRail(){
+  var days=mdays(); if(!MDAY||days.indexOf(MDAY)<0) MDAY=todayOf()||days[days.length-1];
+  var h='<div class="dayrail" id="dayrail">';
+  days.forEach(function(d,i){
+    var r=mealOf(d), sn=snackN(r);
+    h+='<div class="daycard'+(d===MDAY?' on':'')+'" data-d="'+esc(d)+'" onclick="pickDay(\''+esc(d)+'\')">';
+    h+='<div class="dh"><span>'+(d===todayOf()?'きょう ':'')+esc(mdw(d))+'</span><span class="muted">'+(sn?'間食 '+sn+'回':'間食なし')+'</span></div>';
+    h+='<div class="meals"><div><div class="k">朝</div>'+mealCell(r.b)+'</div><div><div class="k">昼</div>'+mealCell(r.l)+'</div><div><div class="k">夕</div>'+mealCell(r.d)+'</div></div></div>';
+  });
+  h+='</div><div class="dots" id="daydots">';
+  days.forEach(function(d){ h+='<i class="'+(d===MDAY?'on':'')+'"></i>'; });
+  return h+'</div>';
+}
+function railSync(){
+  var el=document.getElementById('dayrail'); if(!el) return;
+  var on=el.querySelector('.daycard[data-d="'+MDAY+'"]');
+  if(on) el.scrollLeft=on.offsetLeft-(el.clientWidth-on.clientWidth)/2;
+  var tm=null;
+  el.addEventListener('scroll',function(){
+    clearTimeout(tm);
+    tm=setTimeout(function(){
+      var cards=el.querySelectorAll('.daycard'), mid=el.scrollLeft+el.clientWidth/2, best=null, bd=1e9;
+      Array.prototype.forEach.call(cards,function(c){ var cm=c.offsetLeft+c.clientWidth/2, dd=Math.abs(cm-mid); if(dd<bd){bd=dd;best=c;} });
+      if(best) markDay(best.getAttribute('data-d'));
+    },120);
+  },{passive:true});
+}
+function markDay(d){
+  if(!d||d===MDAY) return; MDAY=d;
+  var el=document.getElementById('dayrail'); if(!el) return;
+  Array.prototype.forEach.call(el.querySelectorAll('.daycard'),function(c,i){ c.className='daycard'+(c.getAttribute('data-d')===d?' on':''); });
+  var days=mdays(), dots=document.querySelectorAll('#daydots i');
+  Array.prototype.forEach.call(dots,function(x,i){ x.className=days[i]===d?'on':''; });
+  var b=document.getElementById('dayedit'); if(b) b.textContent=editLabel();
+}
+function pickDay(d){ markDay(d); var el=document.getElementById('dayrail'), c=el&&el.querySelector('.daycard[data-d="'+d+'"]'); if(c) el.scrollTo({left:c.offsetLeft-(el.clientWidth-c.clientWidth)/2,behavior:'smooth'}); }
+function editLabel(){ return (MDAY&&MDAY!==todayOf()?mdw(MDAY)+'の':'きょうの')+'時間を入れる・直す'; }
+function openDay(d){
+  MDAY=d||MDAY||todayOf();
+  var r=mealOf(MDAY);
+  ME={date:MDAY, note:r.note||'', snacks:(r.snacks||[]).filter(function(t){return t;}),
+      b:{s:r.b&&r.b.s||'',t:r.b&&r.b.t||''}, l:{s:r.l&&r.l.s||'',t:r.l&&r.l.t||''}, d:{s:r.d&&r.d.s||'',t:r.d&&r.d.t||''}};
+  MSG=''; ERR=''; TAB='kyou'; render(); window.scrollTo(0,0);
+}
+function histDays(){
+  var ds=(H&&H.days)||[]; if(!ds.length) return '';
+  var edFrom=(D&&D.meals&&D.meals.editFrom)||'';
+  var h='<div class="card"><div class="row"><h2>日ごとの記録</h2><span class="muted">新しい順</span></div>';
+  ds.slice(0,HDN).forEach(function(x){
+    var sl=x.slots||{}, rc=x.rec||{};
+    function cell(name,k){
+      var v=sl[name]||(rc[k]?{s:rc[k].s,t:rc[k].t}:null);
+      return '<div><div class="k">'+name+'</div>'+mealCell(v&&(v.s||v.t)?{s:v.s||(v.t?'yes':''),t:v.t||''}:null)+'</div>';
+    }
+    var sn=(sl['間食']&&sl['間食'].times)||rc.snacks||[];
+    h+='<div class="hday"><div class="hh"><b>'+(x.isToday?'きょう ':'')+esc(mdw(x.date))+'</b>';
+    h+='<span class="fx">'+(x.weight!==''&&x.weight!=null?esc(x.weight)+'kg':'体重 —')+(x.fat!==''&&x.fat!=null?' ／ '+esc(x.fat)+'%':'')+'</span>';
+    if(edFrom&&x.date>=edFrom) h+='<button type="button" class="ghost ed" onclick="openDay(\''+esc(x.date)+'\')">直す</button>';
+    h+='</div><div class="meals">'+cell('朝','b')+cell('昼','l')+cell('夕','d')+'<div><div class="k">間食</div><div class="v'+(sn.length?'':' none')+'">'+(sn.length?sn.length+'回':'なし')+'</div></div></div>';
+    h+='<div class="fx">'+(x.fastLabel?'ファスティング '+esc(x.fastLabel)+(x.fastFromLabel?'（'+esc(x.fastFromLabel)+(x.fastTo?' → '+esc(x.fastTo):'')+'）':''):'ファスティング —')+'</div>';
+    if(rc.note) h+='<div class="fx">メモ：'+esc(rc.note)+'</div>';
+    h+='</div>';
+  });
+  h+='</div>';
+  if(ds.length>HDN) h+='<button type="button" class="ghost" onclick="HDN+=7;render()">もっと前を見る（あと'+(ds.length-HDN)+'日）</button>';
+  return h;
+}
+
+/* ---------- v16.11 1週間の予定 ---------- */
+var PSLOT=[['b','朝',8],['l','昼',12.5],['d','夜',19]];
+function loadPlan(){
+  if(!TOKEN||!beta()||PENDING.p||PW) return;
+  PENDING.p=true;
+  call('planWeek',{token:TOKEN}).then(function(v){ PENDING.p=false; PW=(v&&v.enabled)?v:null; if(TAB==='kyou'&&!ME) render(); }).catch(function(){ PENDING.p=false; });
+}
+function pCopy(w){ return JSON.parse(JSON.stringify(w)); }
+function pCell(x,past,tap,onclick){
+  x=x||{}; var cls='pc', t='—', sub='';
+  if(x.s==='fast'){ cls+=' f'; t='F'; }
+  else if(x.s==='eat'){ cls+= x.keto==='ng'?' n':(x.keto==='ok'?' k':' e'); t= x.keto==='ng'?'ケト外':(x.keto==='ok'?'ケト':'食べる'); }
+  else cls+=' u';
+  if(x.must){ cls+=' must'; sub=x.must; }
+  if(past) cls+=' past';
+  if(tap&&!past) cls+=' tap';
+  return '<div class="'+cls+'"'+(tap&&!past?' onclick="'+onclick+'"':'')+'>'+t+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>';
+}
+function pGrid(days,tap,mini){
+  var h='<div class="pg'+(mini?' mini':'')+'"><div></div><div class="h">朝</div><div class="h">昼</div><div class="h">夜</div>';
+  days.forEach(function(d,i){
+    h+='<div class="dl'+(d.isToday?' today':'')+'">'+esc(d.label)+'</div>';
+    PSLOT.forEach(function(sl){ h+=pCell(d[sl[0]],d.past,tap,'pTap('+i+',\''+sl[0]+'\')'); });
+  });
+  return h+'</div>';
+}
+function pLegend(){ return '<div class="plg"><span><i style="background:#f1efe8"></i>F＝ファスティング</span><span><i style="background:#faf2dc"></i>ケト</span><span><i style="background:#fbe9e2"></i>ケト外</span><span><i style="box-shadow:inset 0 0 0 2px #1d1b18"></i>必ず食べる</span></div>'; }
+function pAllDays(w){ var a=[]; (w.weeks||[]).forEach(function(x){ a=a.concat(x.days); }); return a; }
+function pWarnings(w){
+  var days=pAllDays(w), out=[], eats=[], prevOne=false, prevLabel='';
+  days.forEach(function(d){
+    var p=String(d.date).split('-'), base=new Date(+p[0],+p[1]-1,+p[2]).getTime();
+    var set=PSLOT.every(function(sl){ return d[sl[0]]&&d[sl[0]].s; });
+    var nEat=0;
+    PSLOT.forEach(function(sl){ var x=d[sl[0]]||{}; if(x.s!=='fast'){ nEat++; eats.push({t:base+sl[2]*3600000, label:d.label+sl[1]}); } });
+    var one=set&&nEat===1;
+    if(one&&prevOne) out.push('1日1食が '+prevLabel+' と '+d.label+' で2日続きます。体調に変化があれば、すぐに食べて中止してください。');
+    prevOne=one; prevLabel=d.label;
+  });
+  for(var i=1;i<eats.length;i++){
+    var g=(eats[i].t-eats[i-1].t)/3600000;
+    if(g>36) out.push(eats[i-1].label+' から '+eats[i].label+' まで、約'+Math.round(g)+'時間のファスティングになります。めまい・ふらつき・動悸などがあれば、すぐに食べて中止してください。');
+  }
+  return out;
+}
+function openPlan(wk){ if(!PW) return; PD=pCopy(PW); PSTEP=1; PWK=wk||0; PLAN_OPEN=true; PWARN=''; MSG=''; ERR=''; render(); window.scrollTo(0,0); }
+function pTap(i,k){
+  var d=PD.weeks[PWK].days[i]; if(!d||d.past) return;
+  var x=d[k]||(d[k]={s:'',must:'',keto:''});
+  var before=pWarnings(PD).length;
+  if(PSTEP===1){ var order=['','会食','家族','その他']; x.must=order[(order.indexOf(x.must||'')+1)%order.length]; if(x.must){ x.s='eat'; if(!x.keto) x.keto='ng'; } }
+  else if(PSTEP===2){ if(x.must){ PWARN='「'+x.must+'」で必ず食べる食事です。変えるときは①に戻ってください。'; render(); return; } x.s = x.s==='fast'?'eat':'fast'; if(x.s==='eat'&&!x.keto) x.keto='ok'; }
+  else { if(x.s!=='eat'){ PWARN='ファスティングの食事です。食べる食事だけ選べます。'; render(); return; } x.keto = x.keto==='ok'?'ng':'ok'; }
+  var w=pWarnings(PD); PWARN = w.length>before ? w[w.length-1] : '';
+  render();
+}
+function pFill(){   // まだ決めていない食事を、今のステップに合わせて一度に埋める
+  PD.weeks[PWK].days.forEach(function(d){ if(d.past) return; PSLOT.forEach(function(sl){ var x=d[sl[0]]||(d[sl[0]]={s:'',must:'',keto:''}); if(!x.s){ x.s='eat'; x.keto='ok'; } }); });
+  render();
+}
+function savePlan(){
+  if(BUSY||!PD) return;
+  if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
+  var days=[]; PD.weeks.forEach(function(w){ w.days.forEach(function(d){ days.push({date:d.date,b:d.b,l:d.l,d:d.d}); }); });
+  BUSY=true; ERR=''; render();
+  call('savePlanWeek',{token:TOKEN,f:{days:days}}).then(function(v){
+    BUSY=false; if(v&&v.enabled){ PW=v; } PLAN_OPEN=false; PD=null; MSG='予定を保存しました。いつでも直せます。'; render(); window.scrollTo(0,0);
+  }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+}
+var PSTEP_TXT=['','会食や家族の食事など、<b>必ず食べる食事</b>を押してください（押すたびに 会食→家族→その他→なし）。','残りの食事で、<b>ファスティングする食事</b>を押してください（押すたびに F ⇔ 食べる）。','食べる食事を、<b>ケトでいけるか</b>で分けてください（押すたびに ケト ⇔ ケト外）。'];
+function viewPlan(){
+  var w=PD.weeks[PWK], h='<div class="card"><div class="row"><h2>1週間の予定を組む</h2><button type="button" class="ghost" style="width:auto;padding:4px 10px" onclick="PLAN_OPEN=false;PD=null;render()">閉じる</button></div>';
+  h+='<div class="wk2">'; PD.weeks.forEach(function(x,i){ h+='<button type="button" class="'+(i===PWK?'on':'')+'" onclick="PWK='+i+';PWARN=\'\';render()">'+esc(x.label)+'（'+esc(md(x.from))+'〜）</button>'; }); h+='</div>';
+  h+='<div class="steps">'; [['1','① 必ず食べる'],['2','② ファスティング'],['3','③ ケト']].forEach(function(x){ h+='<button type="button" class="'+(PSTEP===+x[0]?'on':'')+'" onclick="PSTEP='+x[0]+';PWARN=\'\';render()">'+x[1]+'</button>'; }); h+='</div>';
+  h+='<p class="muted" style="margin:0 0 4px">'+PSTEP_TXT[PSTEP]+'</p>';
+  if(PWARN) h+='<div class="warn">'+esc(PWARN)+'</div>';
+  h+=pGrid(w.days,true,false)+pLegend();
+  if(PSTEP===2) h+='<button type="button" class="ghost" onclick="pFill()">まだ決めていない食事を「食べる（ケト）」にする</button>';
+  var ws=pWarnings(PD);
+  if(ws.length){ h+='<div class="warn"><b>注意</b><br>'+ws.map(esc).join('<br>')+'</div>'; }
+  h+='<div class="row" style="gap:6px;margin-top:8px">';
+  if(PSTEP>1) h+='<button type="button" class="ghost" onclick="PSTEP--;PWARN=\'\';render()">戻る</button>';
+  if(PSTEP<3) h+='<button type="button" class="ghost" onclick="PSTEP++;PWARN=\'\';render()">次へ</button>';
+  h+='</div><button type="button" class="btn up" onclick="savePlan()" '+(BUSY?'disabled':'')+'>この予定で保存する</button>';
+  h+='<p class="muted" style="margin:6px 0 0">保存したあとも、いつでも直せます。毎朝、その日の予定をお送りします。</p></div>';
+  return h;
+}
+function planCard(){
+  if(!PW) return PENDING.p?'<div class="card muted">予定を読み込み中…</div>':'';
+  var w=PW.weeks[0], t=w.days.filter(function(d){return d.isToday;})[0];
+  var h='<div class="card"><div class="row"><h2>1週間の予定</h2><span class="muted">'+esc(md(w.from))+'〜'+esc(md(w.to))+'</span></div>';
+  h+=pGrid(w.days,false,true);
+  var nx=PW.weeks[1], nxSet=nx.days.some(function(d){ return d.b.s||d.l.s||d.d.s; });
+  h+='<div class="row" style="gap:6px"><button type="button" class="ghost" onclick="openPlan(0)">今週を直す</button><button type="button" class="'+(nxSet?'ghost':'btn')+'" onclick="openPlan(1)">'+(nxSet?'来週を直す':'来週の予定を組む')+'</button></div></div>';
+  return h;
 }
 
 function goalLine(g){
@@ -275,10 +514,11 @@ function saveGoal(){
 }
 
 function viewKyou(){
+  if(beta()&&PLAN_OPEN&&PD) return '<div class="kyou">'+viewPlan()+'</div>';
   if(!REC_ARMED){ REC_ARMED=true; if(wantRec()){ fillRec(); REC=true; } }
   var w=lastW(), tr=(D.weights&&D.weights.trend)||{}, z=D.zoom||{}, g=D.goal||{};
   var h=todoView();
-  if(PENDING.t && !T) h+='<p class="muted" style="margin:0 0 8px">読み込み中</p>';
+  if(PENDING.t && !T && !beta()) h+='<p class="muted" style="margin:0 0 8px">読み込み中</p>';
   h+='<div class="stat">';
   h+='<div><div class="k">体重</div><div class="v">'+(w&&w.weight!=null&&w.weight!==''?esc(w.weight)+' kg':'—')+'</div>'+(tr.change!=null&&tr.change!==''?'<div class="sub">開始 '+esc(chg(tr.change))+'kg</div>':'')+'</div>';
   h+='<div><div class="k">体脂肪</div><div class="v">'+(w&&w.fat!==''&&w.fat!=null?esc(w.fat)+' %':'—')+'</div>'+(tr.fatChange!==''&&tr.fatChange!=null?'<div class="sub">開始 '+esc(chg(tr.fatChange))+'%</div>':'')+'</div>';
@@ -286,8 +526,17 @@ function viewKyou(){
   h+='</div>';
   h+=recBar();
   var rec=todayMeal();
-  h+='<div class="card"><div class="row"><h2>きょうの食事</h2><span class="muted">写真はトークへ</span></div>';
-  if(!ME){
+  if(beta()){
+    h+='<div class="card"><div class="row"><h2>食事の記録</h2><span class="muted">左右にスライドで日を選ぶ</span></div>';
+    if(!ME){
+      h+=dayRail();
+      h+='<button type="button" class="ghost" id="dayedit" onclick="openDay()">'+esc(editLabel())+'</button>';
+    }else{
+      h+='<p class="muted" style="margin:2px 0 4px"><b>'+esc(ME.date===todayOf()?'きょう':mdw(ME.date))+'</b>の食事'+(ME.snacks&&ME.snacks.length?'（間食 '+ME.snacks.length+'回はそのまま残します）':'')+'</p>';
+    }
+  }else h+='<div class="card"><div class="row"><h2>きょうの食事</h2><span class="muted">写真はトークへ</span></div>';
+  if(beta()&&!ME){
+  }else if(!ME){
     h+='<div class="meals"><div><div class="k">朝</div>'+mealCell(rec.b)+'</div><div><div class="k">昼</div>'+mealCell(rec.l)+'</div><div><div class="k">夕</div>'+mealCell(rec.d)+'</div></div>';
     h+='<button type="button" class="ghost" onclick="openMeal()">写真がないとき、時間だけ入れる</button>';
   }else{
@@ -303,6 +552,7 @@ function viewKyou(){
     h+='<button type="button" class="ghost up" onclick="ME=null;ERR=\'\';render()">やめる</button>';
   }
   h+='</div>';
+  if(beta()) h+=planCard();
   h+='<div class="card"><h2>ガイド</h2><div class="g3">';
   h+='<a href="'+esc(GUIDES.keto)+'" target="_blank" rel="noopener"><em>PDF</em>食事ガイド</a>';
   h+='<a href="'+esc(GUIDES.road)+'" target="_blank" rel="noopener"><em>PDF</em>進め方</a>';
@@ -512,6 +762,7 @@ function viewGraph(){
       h+='<div class="card"><div class="row"><span><b>直近7日の食事</b>　'+meal.now+'回</span><span class="muted">前の7日より '+(meal.diff>0?'+':'')+meal.diff+'回</span></div></div>';
     }
   }
+  if(H&&beta()) h+=histDays();
   h+=evalSection();
   return h+'</div>';
 }
@@ -701,6 +952,7 @@ function render(){
   if(ERR) html='<div class="err">'+esc(ERR)+'</div>'+html;
   app.innerHTML=html;
   if(TAB==='graph') bindTip();
+  if(TAB!=='graph'&&TAB!=='book'&&beta()&&!ME) railSync();
 }
 
 function takeStoredIdToken(){
@@ -771,6 +1023,7 @@ function loadHistory(){
 }
 function loadSecondary(){
   if(!TOKEN) return;
+  loadPlan();
   if(!T){
     PENDING.t=true;
     within(call('trialToday',{token:TOKEN}).catch(function(){return null;}), 8000, 'trialToday').then(function(v){
