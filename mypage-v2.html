@@ -1430,7 +1430,8 @@ function loadEvals(){
 function loadSlots(){
   if(!TOKEN||!D||PENDING.s||(D.slots!=null&&GY!==null)) return;
   PENDING.s=true; SLERR=false;
-  within(call('slots',{token:TOKEN}), 30000, 'slots').then(function(s){
+  within(call('slots',{token:TOKEN}), 60000, 'slots')   /* v16.15（12/9）：空きの読み込み待ちを30秒→60秒 */
+  .then(function(s){
     PENDING.s=false;
     if(s){ D.slots=s.slots||s||[]; if(D.zoom&&s.zoomSlots) D.zoom.slots=s.zoomSlots; GY=gymOf(s); }
     else if(GY===null) GY=false;
