@@ -17,6 +17,11 @@ h2 span{font-size:12px;color:#6b655b;font-weight:400}
 .g .p{color:#9a8f78}
 .f{color:#b08d2e;font-weight:700}
 .note{font-size:11px;color:#9a8f78;margin:8px 4px 0}
+.g{grid-template-columns:1.4fr 1fr 1fr 1fr}.g div{white-space:nowrap}
+.mk{display:block;width:max-content;margin:2px auto 0;font-size:9.5px;font-weight:700;border-radius:4px;padding:0 4px;line-height:1.5}
+.mk.ok{background:#b08d2e;color:#fff}.mk.ate{background:#e4dfd3;color:#5a5348}.mk.no{border:1px dashed #b9b09c;color:#8a8378}
+.note .mk{display:inline-block;margin:0 2px}
+.g .t{align-self:stretch;display:flex;flex-direction:column;justify-content:center}
 .btn{display:block;margin:14px 12px 24px;padding:13px;border-radius:12px;background:#e9e6df;color:#1d1b18;text-align:center;text-decoration:none;font-weight:700}
 .err{padding:30px 16px;text-align:center;color:#6b655b}
 </style></head><body>
@@ -32,6 +37,7 @@ h2 span{font-size:12px;color:#6b655b;font-weight:400}
   function lab(ymd){var p=ymd.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);return (d.getMonth()+1)+'/'+d.getDate()+'('+'日月火水木金土'.charAt(d.getDay())+')';}
   var x;
   try{ x=dec(location.hash.slice(1)); }catch(e){ app.innerHTML='<div class="err">予定を表示できませんでした。<br>マイページからご確認ください。</div>'; return; }
+  var MK={o:['ok','できた'],a:['ate','食べた'],n:['no','まだ']};   // v2-r2（12/9）：ファスティングの報告の印（URLを短くするため1文字）
   var h='';
   [0,1].forEach(function(wk){
     var from=add(x.m,wk*7);
@@ -40,11 +46,13 @@ h2 span{font-size:12px;color:#6b655b;font-weight:400}
       var ymd=add(from,i), r=(x.w[wk*7+i]||['','','']), t=ymd===x.t, past=ymd<x.t;
       var c=(t?' t':'')+(past?' p':'');
       h+='<div class="d'+c+'">'+(t?'今日 ':'')+lab(ymd)+'</div>';
-      for(var k=0;k<3;k++){ var v=r[k]||'—'; h+='<div class="'+c+(k===2?' e':'')+(v==='F'?' f':'')+'">'+esc(v)+'</div>'; }
+      var mr=String((x.r&&x.r[wk*7+i])||'');
+      for(var k=0;k<3;k++){ var v=r[k]||'—', m=MK[mr.charAt(k)]; h+='<div class="'+c+(k===2?' e':'')+(v==='F'?' f':'')+'">'+esc(v)+(m?'<span class="mk '+m[0]+'">'+m[1]+'</span>':'')+'</div>'; }
     }
     h+='</div></div>';
   });
   h+='<p class="note" style="margin:0 16px">F＝ファスティング　'+esc(x.s||'')+'</p>';
+  if(x.r) h+='<p class="note" style="margin:6px 16px 0"><span class="mk ok">できた</span><span class="mk ate">食べた</span><span class="mk no">まだ</span>＝ファスティングの報告</p>';
   if(x.u) h+='<a class="btn" href="'+esc(x.u)+'">予定を直す</a>';
   app.innerHTML=h;
 })();
