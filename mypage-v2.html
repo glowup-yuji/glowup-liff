@@ -75,6 +75,15 @@ h2{font-size:12px;color:var(--gold);margin:0 0 6px;letter-spacing:.06em;font-wei
 .kind{display:flex;gap:6px;margin:0 0 8px}
 .kind button{flex:1;text-align:center;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 0;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--ink)}
 .kind button.on{background:#0b0a08;color:#fff;border-color:#0b0a08}
+.gyms{display:grid;gap:6px;margin:0 0 10px}
+.gyms button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;color:var(--ink)}
+.gyms button b{display:block;font-size:14px}
+.gyms button small{display:block;font-size:11.5px;color:#8a8170;margin-top:2px}
+.gyms button.on{background:#0b0a08;color:#fff;border-color:#0b0a08}
+.gyms button.on small{color:#d9cfb8}
+.gnote{font-size:12px;color:#8a8170;background:#faf6ec;border-radius:10px;padding:8px 10px;margin:0 0 8px;line-height:1.5}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:#f3e6c4;color:#7a5a12}
+.step{font-size:12px;font-weight:700;color:#8a8170;margin:2px 0 6px}
 .next{font-size:15px;font-weight:800}
 .err{color:#b3261e;font-size:13px;margin:8px 0}
 .ok{color:#1f7a3f;font-size:13px;margin:8px 0}
@@ -253,6 +262,7 @@ var RS = {w:'', f:'', c:0, h:0};
 var COND = [[1,'悪い'],[2,'やや悪い'],[3,'ふつう'],[4,'良い'],[5,'とても良い']];
 var HUNG = [[1,'ない'],[2,'少し'],[3,'ふつう'],[4,'強い'],[5,'とても強い']];
 var BKIND = '', BDAY = '', PICK = null, BUSY = false;
+var GY = null, BGYM = '';   // ジム予約：GY=ジムごとの空き（null=まだ／false=ジム予約なし）、BGYM=選んだジムID
 var MEALS3 = [['b','朝'],['l','昼'],['d','夕']];
 /* v16.10：過去の日をスライドして直す・履歴の日ごとの記録（いまは山本さんだけ。全員にするときは BETA_ALL=true） */
 var BETA_ALL = Date.now() >= Date.parse('2026-12-08T00:00:00+09:00'), MDAY = '', HDN = 7;   // 12/8 0時から全員
@@ -1062,9 +1072,13 @@ function kinds(){
   if(z.eligible) k.push('Zoom面談');
   return k;
 }
+function gymMode(){ return BKIND==='パーソナル' && GY && GY.length>0; }
+function curGym(){ if(!gymMode()) return null; for(var i=0;i<GY.length;i++){ if(GY[i].id===BGYM) return GY[i]; } return null; }
 function slotsOf(){
   var z=D.zoom||{};
-  return BKIND==='Zoom面談'?(z.slots||[]):(D.slots||[]);
+  if(BKIND==='Zoom面談') return z.slots||[];
+  if(gymMode()){ var g=curGym(); return g?(g.slots||[]):[]; }
+  return D.slots||[];
 }
 function dayKeys(list){
   var o=[], seen={};
@@ -1084,16 +1098,22 @@ function nextBook(){
   return u||null;
 }
 function selKind(k){ BKIND=k; BDAY=''; PICK=null; render(); }
+function selGym(id){ BGYM=(BGYM===id?'':id); BDAY=''; PICK=null; render(); }
+function gymOf(res){ return (res&&res.gymMode&&res.gyms&&res.gyms.length)?res.gyms:false; }
 function selDay(d){ BDAY=d; PICK=null; render(); }
 function selT(ms){ PICK=slotsOf().filter(function(s){return String(s.ms)===String(ms);})[0]||null; render(); }
 function doBook(){
   if(!PICK||BUSY)return;
   if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   BUSY=true; ERR=''; MSG=''; render();
-  call('book',{token:TOKEN, ms:PICK.ms, kind:BKIND}).then(function(){
+  var g=curGym(), q={token:TOKEN, ms:PICK.ms, kind:BKIND};
+  if(g) q.gym=g.id;
+  var okMsg=(g&&g.tentative)?'仮予約を受け付けました。ジムの空きを確認して、確定したら公式LINEでお知らせします。':'ご予約を受け付けました。';
+  call('book',q).then(function(){
     return Promise.all([call('me',{token:TOKEN,lite:false}), call('slots',{token:TOKEN}).catch(function(){return null;})]);
   }).then(function(arr){
-    D=arr[0]||D; BUSY=false; PICK=null; MSG='ご予約を受け付けました。'; render();
+    D=arr[0]||D; if(arr[1]){ GY=gymOf(arr[1]); if(arr[1].slots) D.slots=arr[1].slots; }
+    BUSY=false; PICK=null; BDAY=''; MSG=okMsg; render();
   }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
 }
 function cancelB(id){
@@ -1102,7 +1122,7 @@ function cancelB(id){
   if(!confirm('この予約をキャンセルしますか？')) return;
   BUSY=true; ERR=''; MSG=''; render();
   call('cancel',{token:TOKEN, bookingId:id}).then(function(){ return call('me',{token:TOKEN,lite:false}); }).then(function(me){
-    D=me; BUSY=false; MSG='キャンセルしました。'; render();
+    D=me; BUSY=false; MSG='キャンセルしました。'; GY=null; render(); loadSlots();
   }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
 }
 function viewBook(){
@@ -1116,13 +1136,24 @@ function viewBook(){
   if((D.upcoming||[]).length){
     h+='<div class="card"><h2>入っている予約</h2>';
     D.upcoming.forEach(function(b){
-      h+='<div class="bookrow"><div><b>'+esc(b.label)+'</b><div class="muted">'+esc(b.kind||b.plan||'')+'</div></div>'+(b.cancelable?'<button type="button" class="ghost" style="width:auto;padding:6px 10px" onclick="cancelB(\''+esc(b.id)+'\')">キャンセル</button>':'')+'</div>';
+      h+='<div class="bookrow"><div><b>'+esc(b.label)+'</b>'+(b.gymTentative?'<span class="tag">仮予約</span>':'')+'<div class="muted">'+esc(b.kind||b.plan||'')+(b.gym?'・'+esc(b.gym):'')+'</div></div>'+(b.cancelable?'<button type="button" class="ghost" style="width:auto;padding:6px 10px" onclick="cancelB(\''+esc(b.id)+'\')">キャンセル</button>':'')+'</div>';
     });
     h+='</div>';
   }
   h+='<div class="card"><h2>予約する</h2>';
   if(!ks.length){ h+='<div class="muted">いま予約できるプランがありません。公式LINEでご相談ください。</div></div>'; return h; }
   if(ks.length>1){ h+='<div class="kind">'; ks.forEach(function(k){ h+='<button type="button" class="'+(BKIND===k?'on':'')+'" onclick="selKind(\''+k+'\')">'+esc(k)+'</button>'; }); h+='</div>'; }
+  if(BKIND==='パーソナル' && GY===null){ setTimeout(loadSlots,0); h+='<div class="muted">読み込み中</div></div>'; return h; }
+  if(gymMode()){
+    h+='<div class="step">① ジムを選ぶ</div><div class="gyms">';
+    GY.forEach(function(g){ h+='<button type="button" class="'+(BGYM===g.id?'on':'')+'" onclick="selGym(\''+esc(g.id)+'\')"><b>'+esc(g.name)+'</b><small>'+esc(g.access||'')+'</small></button>'; });
+    h+='</div>';
+    var cg=curGym();
+    if(!cg){ h+='<div class="muted">ジムを選ぶと、予約できる日時が出ます。</div></div>'; return h; }
+    if(cg.note) h+='<div class="gnote">'+esc(cg.note)+'</div>';
+    if(cg.error){ h+='<div class="muted">'+esc(cg.error)+'</div></div>'; return h; }
+    h+='<div class="step">② 日時を選ぶ</div>';
+  }
   var SL=slotsOf(), days=dayKeys(SL);
   if(!BDAY||days.indexOf(BDAY)<0) BDAY=days[0]||'';
   if(!days.length){ h+='<div class="muted">'+(PENDING.s||D.slots==null?'読み込み中':'今予約できる枠がありません。ご希望の日時がないときは、公式LINEでご相談ください。')+'</div></div>'; return h; }
@@ -1131,7 +1162,7 @@ function viewBook(){
   h+='</div><div class="times">';
   timesOf(BDAY).forEach(function(s){ h+='<button type="button" class="'+(PICK&&String(PICK.ms)===String(s.ms)?'on':'')+'" onclick="selT(\''+s.ms+'\')">'+esc(s.time)+'</button>'; });
   h+='</div>';
-  if(PICK) h+='<button type="button" class="btn up" onclick="doBook()" '+(BUSY?'disabled':'')+'>'+esc(PICK.day)+' '+esc(PICK.time)+' で予約する</button>';
+  if(PICK){ var pg=curGym(); h+='<button type="button" class="btn up" onclick="doBook()" '+(BUSY?'disabled':'')+'>'+esc(PICK.day)+' '+esc(PICK.time)+(pg?' '+esc(pg.name):'')+' で'+(pg&&pg.tentative?'仮予約':'予約')+'する</button>'; }
   h+='</div>';
   return h;
 }
@@ -1226,6 +1257,7 @@ function loadHistory(){
 function loadSecondary(){
   if(!TOKEN) return;
   loadPlan(); loadMeals();
+  if(TAB==='book') loadSlots();
   if(!T){
     PENDING.t=true;
     within(call('trialToday',{token:TOKEN}).catch(function(){return null;}), 8000, 'trialToday').then(function(v){
@@ -1256,16 +1288,18 @@ function loadEvals(){
   });
 }
 function loadSlots(){
-  if(!TOKEN||!D||PENDING.s||D.slots!=null) return;
+  if(!TOKEN||!D||PENDING.s||(D.slots!=null&&GY!==null)) return;
   PENDING.s=true;
-  within(call('slots',{token:TOKEN}).catch(function(){return null;}), 8000, 'slots').then(function(s){
+  within(call('slots',{token:TOKEN}).catch(function(){return null;}), 15000, 'slots').then(function(s){
     PENDING.s=false;
-    if(s){ D.slots=s.slots||s||[]; if(D.zoom&&s.zoomSlots) D.zoom.slots=s.zoomSlots; }
+    if(s){ D.slots=s.slots||s||[]; if(D.zoom&&s.zoomSlots) D.zoom.slots=s.zoomSlots; GY=gymOf(s); }
+    else if(GY===null) GY=false;
     else if(D.slots==null) D.slots=[];
     if(TAB==='book') render();
   }, function(){
     PENDING.s=false;
     if(D.slots==null) D.slots=[];
+    if(GY===null) GY=false;
     if(TAB==='book') render();
   });
 }
