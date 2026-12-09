@@ -171,6 +171,23 @@ input,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line)
 .up{margin-top:8px}
 .bookrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .bookrow:last-child{border-bottom:0}
+/* v16.16（12/9）予約の変更・キャンセル */
+.bk2{padding:10px 0;border-bottom:1px solid var(--line)}
+.bk2:last-child{border-bottom:0}
+.bk2 .acts{display:flex;gap:8px;margin-top:8px}
+.bk2 .acts button{flex:1;border-radius:10px;padding:8px 0;font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.bk2 .acts .chg{border-color:#0b0a08}
+.bk2 .acts .cxl{color:#a03a1c;border-color:#e6c2b6}
+.bk2 .acts button:disabled{color:#b5ae9f;border-style:dashed;cursor:default}
+.tag.done{background:#eef6ea;color:#2d5a1f}
+.tag.today{background:#fbe3dc;color:#a03a1c}
+.rule{font-size:13px}
+.rule ul{margin:4px 0 0;padding-left:18px}
+.rule li{margin:2px 0}
+.chfrom{background:#faf2dc;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:8px}
+.sheet .what{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0 10px;font-size:14px}
+.sheet .fee{background:#fbe3dc;color:#7a2a12;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.sheet .btn.red{background:#a03a1c}
 header{padding:8px 12px 6px;font-size:17px}
 header small{margin-top:1px}
 .tabs{padding:6px 14px 4px}
@@ -303,6 +320,7 @@ var COND = [[1,'悪い'],[2,'やや悪い'],[3,'ふつう'],[4,'良い'],[5,'と
 var HUNG = [[1,'ない'],[2,'少し'],[3,'ふつう'],[4,'強い'],[5,'とても強い']];
 var BKIND = '', BDAY = '', PICK = null, BUSY = false;
 var SLERR = false;   // 空きの読み込みに失敗した（再読み込みボタンを出す）
+var CX = null, CH = null, CHC = false, CHGY = null, CHERR = '';   // v16.17：CHGY＝変更画面の空き（今の予約を外したもの）   // v16.16：キャンセルの確認／変更する予約／変更の確認
 var GY = null, BGYM = '';   // ジム予約：GY=ジムごとの空き（null=まだ／false=ジム予約なし）、BGYM=選んだジムID
 var MEALS3 = [['b','朝'],['l','昼'],['d','夕']];
 /* v16.10：過去の日をスライドして直す・履歴の日ごとの記録（いまは山本さんだけ。全員にするときは BETA_ALL=true） */
@@ -1116,8 +1134,9 @@ function kinds(){
   if(z.eligible) k.push('Zoom面談');
   return k;
 }
-function gymMode(){ return BKIND==='パーソナル' && GY && GY.length>0; }
-function curGym(){ if(!gymMode()) return null; for(var i=0;i<GY.length;i++){ if(GY[i].id===BGYM) return GY[i]; } return null; }
+function G0(){ return CH ? CHGY : GY; }   // v16.17：変更中は、今の予約を外した空きを使う
+function gymMode(){ var L=G0(); return BKIND==='パーソナル' && L && L.length>0; }
+function curGym(){ if(!gymMode()) return null; var L=G0(); for(var i=0;i<L.length;i++){ if(L[i].id===BGYM) return L[i]; } return null; }
 function slotsOf(){
   var z=D.zoom||{};
   if(BKIND==='Zoom面談') return z.slots||[];
@@ -1152,7 +1171,7 @@ function doBook(){
   BUSY=true; ERR=''; MSG=''; render();
   var g=curGym(), q={token:TOKEN, ms:PICK.ms, kind:BKIND};
   if(g) q.gym=g.id;
-  var okMsg=(g&&g.tentative)?'仮予約を受け付けました。ジムの空きを確認して、確定したら公式LINEでお知らせします。':'ご予約を受け付けました。';
+  var okMsg=g?'仮予約を受け付けました。\nジムの空きを確認して、確定したら公式LINEでお知らせします。':'ご予約を受け付けました。';   // v16.16：ジムを選ぶ予約は、どのジムも仮予約
   call('book',q).then(function(){
     return Promise.all([call('me',{token:TOKEN,lite:true}), call('slots',{token:TOKEN}).catch(function(){return null;})]);   // 空きは slots の1回だけ（me で二重に計算しない）
   }).then(function(arr){
@@ -1160,7 +1179,77 @@ function doBook(){
     BUSY=false; PICK=null; BDAY=''; MSG=okMsg; render();
   }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
 }
-function cancelB(id){
+/* v16.16（12/9）：キャンセルは確認の画面を出す。当日は「当日キャンセル」（ジム使用料の確認つき） */
+function bkOf(id){ return (D.upcoming||[]).filter(function(b){return b.id===id;})[0]||null; }
+function cancelB(id,today){ var b=bkOf(id); if(!b||BUSY) return; CH=null; CHC=false; CX={id:id, today:!!today, b:b}; ERR=''; MSG=''; render(); }
+function closeCX(){ CX=null; ERR=''; render(); }
+function doCancel(){
+  if(BUSY||!CX)return;
+  if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
+  var today=CX.today;
+  BUSY=true; ERR=''; MSG=''; render();
+  var feeTxt=FEE_TXT;
+  call(today?'cancelToday':'cancel',{token:TOKEN, bookingId:CX.id}).then(function(v){ if(v&&v.fee) feeTxt=Number(v.fee).toLocaleString()+'円'; return call('me',{token:TOKEN,lite:true}); }).then(function(me){
+    D=me; BUSY=false; CX=null;
+    MSG=today?'当日キャンセルを受け付けました。\nジム使用料（'+feeTxt+'）は、当日中のお支払いをお願いします。\nお支払いの方法は、公式LINEでご連絡します。\n回数は減っていません。':'キャンセルしました。\n料金はかかりません。回数も減っていません。';
+    GY=null; render(); loadSlots(); window.scrollTo(0,0);
+  }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+}
+var FEE_TXT='2,500円';   // 設定シート「当日キャンセル使用料」と同じにする（変えたらここも）
+function cxSheet(){
+  var b=CX.b, h='<div class="shade" onclick="closeCX()"></div><div class="sheet" role="dialog" aria-label="キャンセル"><div class="grip"></div>';
+  h+='<h3 style="margin:6px 0 0">'+(CX.today?'今日の予約をキャンセルしますか？':'この予約をキャンセルしますか？')+'</h3>';
+  h+='<div class="what"><b>'+esc(b.label)+'</b>'+(b.gym?'<br>'+esc(b.gym):'')+'</div>';
+  if(CX.today){
+    h+='<div class="fee">当日のキャンセルなので、<b>ジム使用料 '+FEE_TXT+'</b>がかかります。<br>回数は減りません。<br>お支払いの方法は、公式LINEでご連絡します。</div>';
+    h+='<p class="muted" style="margin:0 0 10px">急な病気やけがなど、やむを得ないときは、キャンセルせずに公式LINEでご相談ください。</p>';
+  } else h+='<p class="muted" style="margin:0 0 10px">前日の23:59までなので、料金はかかりません。<br>回数も減りません。</p>';
+  if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
+  h+='<button type="button" class="btn up'+(CX.today?' red':'')+'" onclick="doCancel()" '+(BUSY?'disabled':'')+'>'+(BUSY?'キャンセルしています…':(CX.today?FEE_TXT+'がかかることを確認して、キャンセルする':'キャンセルする'))+'</button>';
+  h+='<button type="button" class="ghost" style="margin-top:8px" onclick="closeCX()">もどる</button></div>';
+  return h;
+}
+/* 変更：今の予約はそのまま、いつもの画面で新しい日時を選ぶ → 確認 → 変更 */
+function startCH(id){
+  var b=bkOf(id); if(!b||BUSY) return;
+  CX=null; CHC=false; CH={id:id, b:b}; CHGY=null; CHERR=''; BKIND='パーソナル'; BGYM=b.gymId||''; BDAY=''; PICK=null; ERR=''; MSG=''; render(); window.scrollTo(0,0);
+  if(!TOKEN){ CHERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
+  within(call('rescheduleSlots',{token:TOKEN, bookingId:id}), 60000, 'rescheduleSlots').then(function(v){   // v16.17：今の予約を外した空き（30分ずらす・最後の1回でも選べる）
+    if(!CH||CH.id!==id) return; CHGY=(v&&v.gyms)||[]; render();
+  }).catch(function(e){ if(!CH||CH.id!==id) return; CHERR=(e&&e.message&&e.message.indexOf('timeout')<0)?e.message:'空きを読み込めませんでした。'; render(); });
+}
+function stopCH(){ CH=null; CHC=false; CHGY=null; CHERR=''; PICK=null; ERR=''; render(); }
+function openCHC(){ if(!CH||!PICK) return; CHC=true; ERR=''; render(); }
+function closeCHC(){ CHC=false; ERR=''; render(); }
+function doChange(){
+  if(BUSY||!CH||!PICK)return;
+  if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
+  var g=curGym(); if(!g){ ERR='ジムを選んでください。'; render(); return; }
+  var label=PICK.day+' '+PICK.time+' '+g.name;
+  BUSY=true; ERR=''; MSG=''; render();
+  call('reschedule',{token:TOKEN, bookingId:CH.id, ms:PICK.ms, gym:g.id}).then(function(){
+    return Promise.all([call('me',{token:TOKEN,lite:true}), call('slots',{token:TOKEN}).catch(function(){return null;})]);
+  }).then(function(arr){
+    D=arr[0]||D; if(arr[1]){ GY=gymOf(arr[1]); if(arr[1].slots) D.slots=arr[1].slots; } else { GY=null; D.slots=null; }
+    BUSY=false; CH=null; CHC=false; CHGY=null; PICK=null; BDAY='';
+    MSG='予約を変更しました（仮予約）。\n'+label+'\nジムの空きを確認して、確定したら公式LINEでお知らせします。'; render(); window.scrollTo(0,0);
+  }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+}
+function chSheet(){
+  var b=CH.b, g=curGym();
+  var h='<div class="shade" onclick="closeCHC()"></div><div class="sheet" role="dialog" aria-label="変更"><div class="grip"></div>';
+  h+='<h3 style="margin:6px 0 0">この日時に変更しますか？</h3><div class="what"><span class="muted">今の予約</span><br><s>'+esc(b.label)+(b.gym?' '+esc(b.gym):'')+'</s><br><span class="muted">新しい予約</span><br><b>'+esc(PICK.day+' '+PICK.time)+(g?' '+esc(g.name):'')+'</b></div>';
+  h+='<p class="muted" style="margin:0 0 10px">前日までの変更なので、料金はかかりません。<br>新しい予約は、ジムの空きを確認するまで「仮予約」です。</p>';
+  if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
+  h+='<button type="button" class="btn up" onclick="doChange()" '+(BUSY?'disabled':'')+'>'+(BUSY?'変更しています…':'変更する')+'</button>';
+  h+='<button type="button" class="ghost" style="margin-top:8px" onclick="closeCHC()">もどる</button></div>';
+  return h;
+}
+/* v16.18：ジム予約の対象でない人（b.rsOn が無い人）は、今までとまったく同じ表示（v16.15 のまま） */
+function bkRowOld(b){
+  return '<div class="bookrow"><div><b>'+esc(b.label)+'</b>'+(b.gymTentative?'<span class="tag">仮予約</span>':'')+'<div class="muted">'+esc(b.kind||b.plan||'')+(b.gym?'・'+esc(b.gym):'')+'</div></div>'+(b.cancelable?'<button type="button" class="ghost" style="width:auto;padding:6px 10px" onclick="cancelOld(\''+esc(b.id)+'\')">キャンセル</button>':'')+'</div>';
+}
+function cancelOld(id){
   if(BUSY)return;
   if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   if(!confirm('この予約をキャンセルしますか？')) return;
@@ -1168,6 +1257,26 @@ function cancelB(id){
   call('cancel',{token:TOKEN, bookingId:id}).then(function(){ return call('me',{token:TOKEN,lite:true}); }).then(function(me){
     D=me; BUSY=false; MSG='キャンセルしました。'; GY=null; render(); loadSlots();
   }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+}
+function bkRow(b){
+  if(!b.rsOn) return bkRowOld(b);
+  var st=String(b.gymState||''), tag='';
+  if(b.hasGym) tag = st==='手配済' ? '<span class="tag done">ジム手配済</span>' : st==='取れず' ? '<span class="tag">調整中</span>' : '<span class="tag">仮予約</span>';
+  else if(b.gymTentative) tag='<span class="tag">仮予約</span>';
+  var h='<div class="bk2"><b>'+esc(b.label)+'</b>'+tag+(b.today?'<span class="tag today">今日</span>':'')+'<div class="muted">'+esc(b.kind||b.plan||'')+(b.gym?'・'+esc(b.gym):'')+'</div>';
+  var zoom=(b.kind==='Zoom面談');
+  if(b.cancelable){
+    h+='<div class="acts">'+(b.hasGym&&!zoom?'<button type="button" class="chg" onclick="startCH(\''+esc(b.id)+'\')">変更する</button>':'')+'<button type="button" class="cxl" onclick="cancelB(\''+esc(b.id)+'\')">キャンセル</button></div>';
+  } else if(b.today&&!zoom&&b.hasGym){   // v16.17：当日キャンセルはジム予約の人だけ（お知らせを送って対象に入った人）
+    h+='<div class="acts"><button type="button" disabled>変更は前日まで</button><button type="button" class="cxl" onclick="cancelB(\''+esc(b.id)+'\',1)">当日キャンセル</button></div><div class="muted" style="margin-top:6px">時間を変えたいときは、公式LINEでご相談ください。</div>';
+  } else if(b.today){
+    h+='<div class="muted" style="margin-top:6px">当日の変更・キャンセルは、公式LINEでご連絡ください。</div>';
+  }
+  if(b.hasGym&&st==='取れず') h+='<div class="muted" style="margin-top:6px">ジムの空きを調整しています。公式LINEでご連絡します。</div>';
+  return h+'</div>';
+}
+function ruleCard(){
+  return '<div class="card rule"><h2>キャンセル・変更のきまり</h2><ul><li><b>前日の23:59まで</b>：マイページから<b>無料</b>でキャンセル・変更できます</li><li><b>当日のキャンセル</b>：ジム使用料'+FEE_TXT+'をお支払いいただきます（回数は減りません）。当日の変更はできません</li><li><b>ご連絡のないお休み</b>：1回分を使ったものとします</li><li>急な病気やけがなど、やむを得ないときは公式LINEでご相談ください</li></ul></div>';
 }
 function viewBook(){
   var z=D.zoom||{}, nx=nextBook(), ks=kinds();
@@ -1179,19 +1288,25 @@ function viewBook(){
   h+='</div>';
   if((D.upcoming||[]).length){
     h+='<div class="card"><h2>入っている予約</h2>';
-    D.upcoming.forEach(function(b){
-      h+='<div class="bookrow"><div><b>'+esc(b.label)+'</b>'+(b.gymTentative?'<span class="tag">仮予約</span>':'')+'<div class="muted">'+esc(b.kind||b.plan||'')+(b.gym?'・'+esc(b.gym):'')+'</div></div>'+(b.cancelable?'<button type="button" class="ghost" style="width:auto;padding:6px 10px" onclick="cancelB(\''+esc(b.id)+'\')">キャンセル</button>':'')+'</div>';
-    });
+    var rsOn=D.upcoming.some(function(b){return b.rsOn;});   // v16.18：ジム予約の対象の人だけ、新しい表示
+    D.upcoming.forEach(function(b){ h+=bkRow(b); });
+    if(rsOn) h+='<div class="muted" style="margin-top:6px">「仮予約」は、ジムの空きを確認中です。ジムが取れたら「ジム手配済」に変わり、公式LINEでお知らせします。</div>';
     h+='</div>';
+    if(rsOn) h+=ruleCard();
   }
-  h+='<div class="card"><h2>予約する</h2>';
+  if(CX) h+=cxSheet();
+  if(CHC&&CH&&PICK) h+=chSheet();
+  if(CH){ h+='<div class="chfrom">変更する予約：<b>'+esc(CH.b.label)+(CH.b.gym?' '+esc(CH.b.gym):'')+'</b><br><span class="muted">新しい日時を選んでください。決まるまで、今の予約はそのままです。</span><button type="button" class="ghost" style="margin-top:8px" onclick="stopCH()">変更をやめる</button></div>'; }
+  h+='<div class="card"><h2>'+(CH?'新しい日時':'予約する')+'</h2>';
   if(!ks.length){ h+='<div class="muted">いま予約できるプランがありません。公式LINEでご相談ください。</div></div>'; return h; }
-  if(ks.length>1){ h+='<div class="kind">'; ks.forEach(function(k){ h+='<button type="button" class="'+(BKIND===k?'on':'')+'" onclick="selKind(\''+k+'\')">'+esc(k)+'</button>'; }); h+='</div>'; }
-  if(SLERR && (GY===null || D.slots==null)){ h+='<div class="muted">空きを読み込めませんでした。</div><button type="button" class="ghost" style="margin-top:8px" onclick="retrySlots()">もう一度読み込む</button></div>'; return h; }
-  if(BKIND==='パーソナル' && GY===null){ setTimeout(loadSlots,0); h+='<div class="muted"><span class="spin"></span>空き時間を読み込んでいます…（初回は数秒かかります）</div></div>'; return h; }
+  if(ks.length>1&&!CH){ h+='<div class="kind">'; ks.forEach(function(k){ h+='<button type="button" class="'+(BKIND===k?'on':'')+'" onclick="selKind(\''+k+'\')">'+esc(k)+'</button>'; }); h+='</div>'; }
+  if(CH&&CHERR){ h+='<div class="err">'+esc(CHERR)+'</div><button type="button" class="ghost" style="margin-top:8px" onclick="startCH(CH.id)">もう一度読み込む</button></div>'; return h; }
+  if(CH&&CHGY===null){ h+='<div class="muted"><span class="spin"></span>変更できる空き時間を読み込んでいます…</div></div>'; return h; }
+  if(!CH && SLERR && (GY===null || D.slots==null)){ h+='<div class="muted">空きを読み込めませんでした。</div><button type="button" class="ghost" style="margin-top:8px" onclick="retrySlots()">もう一度読み込む</button></div>'; return h; }
+  if(!CH && BKIND==='パーソナル' && GY===null){ setTimeout(loadSlots,0); h+='<div class="muted"><span class="spin"></span>空き時間を読み込んでいます…（初回は数秒かかります）</div></div>'; return h; }
   if(gymMode()){
     h+='<div class="step">① ジムを選ぶ</div><div class="gyms">';
-    GY.forEach(function(g){ h+='<button type="button" class="'+(BGYM===g.id?'on':'')+'" onclick="selGym(\''+esc(g.id)+'\')"><b>'+esc(g.name)+'</b><small>'+esc(g.access||'')+'</small></button>'; });
+    G0().forEach(function(g){ h+='<button type="button" class="'+(BGYM===g.id?'on':'')+'" onclick="selGym(\''+esc(g.id)+'\')"><b>'+esc(g.name)+'</b><small>'+esc(g.access||'')+'</small></button>'; });
     h+='</div>';
     var cg=curGym();
     if(!cg){ h+='<div class="muted">ジムを選ぶと、予約できる日時が出ます。</div></div>'; return h; }
@@ -1207,7 +1322,8 @@ function viewBook(){
   h+='</div><div class="times">';
   timesOf(BDAY).forEach(function(s){ h+='<button type="button" class="'+(PICK&&String(PICK.ms)===String(s.ms)?'on':'')+'" onclick="selT(\''+s.ms+'\')">'+esc(s.time)+'</button>'; });
   h+='</div>';
-  if(PICK){ var pg=curGym(); h+='<button type="button" class="btn up" onclick="doBook()" '+(BUSY?'disabled':'')+'>'+esc(PICK.day)+' '+esc(PICK.time)+(pg?' '+esc(pg.name):'')+' で'+(pg&&pg.tentative?'仮予約':'予約')+'する</button>'; }
+  if(PICK&&CH){ var cg2=curGym(); if(cg2) h+='<button type="button" class="btn up" onclick="openCHC()" '+(BUSY?'disabled':'')+'>'+esc(PICK.day)+' '+esc(PICK.time)+' '+esc(cg2.name)+' に変更する</button>'; }   // v16.16
+  else if(PICK){ var pg=curGym(); h+='<button type="button" class="btn up" onclick="doBook()" '+(BUSY?'disabled':'')+'>'+esc(PICK.day)+' '+esc(PICK.time)+(pg?' '+esc(pg.name):'')+' で'+(pg?'仮予約':'予約')+'する</button>'; }
   h+='</div>';
   return h;
 }
