@@ -82,6 +82,8 @@ h2{font-size:12px;color:var(--gold);margin:0 0 6px;letter-spacing:.06em;font-wei
 .gyms button small{display:block;font-size:11.5px;color:#8a8170;margin-top:2px}
 .gyms button.on{background:#0b0a08;color:#fff;border-color:#0b0a08}
 .gyms button.on small{color:#d9cfb8}
+.gymw{display:flex;flex-direction:column;gap:2px}
+.gymw a.glink{align-self:flex-start;font-size:12px;color:#8a6a12;text-decoration:underline;padding:2px 4px 4px 12px}
 .gnote{font-size:12px;color:#8a8170;background:#faf6ec;border-radius:10px;padding:8px 10px;margin:0 0 8px;line-height:1.5}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:#f3e6c4;color:#7a5a12}
 .step{font-size:12px;font-weight:700;color:#8a8170;margin:2px 0 6px}
@@ -1161,6 +1163,13 @@ function nextBook(){
   return u||null;
 }
 function selKind(k){ BKIND=k; BDAY=''; PICK=null; render(); }
+/* v16.19：ジムの様子のURL（https だけ）。LINEの中では、LINEのブラウザで別の画面として開く */
+function gymUrl(g){ var u=String((g&&g.url)||''); return /^https:\/\/[^\s"'<>]+$/i.test(u)?u:''; }
+function openGymUrl(ev,u){
+  if(ev) ev.stopPropagation();
+  try{ if(window.liff&&liff.isInClient&&liff.isInClient()&&liff.openWindow){ liff.openWindow({url:u, external:false}); return false; } }catch(e){}
+  return true;   // LINEの外：ふつうに新しいタブ（target=_blank）
+}
 function selGym(id){ BGYM=(BGYM===id?'':id); BDAY=''; PICK=null; render(); }
 function gymOf(res){ return (res&&res.gymMode&&res.gyms&&res.gyms.length)?res.gyms:false; }
 function selDay(d){ BDAY=d; PICK=null; render(); }
@@ -1306,7 +1315,8 @@ function viewBook(){
   if(!CH && BKIND==='パーソナル' && GY===null){ setTimeout(loadSlots,0); h+='<div class="muted"><span class="spin"></span>空き時間を読み込んでいます…（初回は数秒かかります）</div></div>'; return h; }
   if(gymMode()){
     h+='<div class="step">① ジムを選ぶ</div><div class="gyms">';
-    G0().forEach(function(g){ h+='<button type="button" class="'+(BGYM===g.id?'on':'')+'" onclick="selGym(\''+esc(g.id)+'\')"><b>'+esc(g.name)+'</b><small>'+esc(g.access||'')+'</small></button>'; });
+    G0().forEach(function(g){ var gu=gymUrl(g);   // v16.19：ボタンの外にリンク（押してもジムは切り替わらない・別のタブで開く）
+      h+='<div class="gymw"><button type="button" class="'+(BGYM===g.id?'on':'')+'" onclick="selGym(\''+esc(g.id)+'\')"><b>'+esc(g.name)+'</b><small>'+esc(g.access||'')+'</small></button>'+(gu?'<a class="glink" href="'+esc(gu)+'" target="_blank" rel="noopener noreferrer" onclick="return openGymUrl(event,this.href)">ジムの様子を見る ↗</a>':'')+'</div>'; });
     h+='</div>';
     var cg=curGym();
     if(!cg){ h+='<div class="muted">ジムを選ぶと、予約できる日時が出ます。</div></div>'; return h; }
