@@ -53,18 +53,19 @@ table.price .old{color:var(--muted);text-decoration:line-through;font-weight:400
 .badge{display:inline-block;background:#f6eedb;color:#7a5f17;border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:700}
 footer{color:var(--muted);text-align:center;font-size:13px;margin-top:24px}
 a{color:#7a5f17}
-@media print{body{font-size:14px} section{break-inside:avoid;page-break-inside:avoid} header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact} .card .hd,.card .todo,.menu4 div,section h2 .no{-webkit-print-color-adjust:exact;print-color-adjust:exact} nav.toc{display:none}}
+@media (max-width:560px){table.price th,table.price td{display:block;width:auto}table.price th{border-bottom:0;padding-bottom:0}table.price td.yen{text-align:left;padding-top:2px;white-space:normal}}
+@media print{body{font-size:14px} section{break-inside:avoid;page-break-inside:avoid} header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact} .card .hd,.card .todo,.menu4 div,section h2 .no{-webkit-print-color-adjust:exact;print-color-adjust:exact} nav.toc{display:none} table.price th,table.price td{display:table-cell;width:auto} table.price th{border-bottom:1px solid var(--line);padding-bottom:9px} table.price td.yen{text-align:right;white-space:nowrap;padding-top:9px}}
 </style></head><body>
-<header class="top"><div class="logo">GLOW UP.</div><h1>料金プラン</h1><p>2026年12月（税込）</p></header>
+<header class="top"><div class="logo">GLOW UP.</div><h1>料金プラン</h1><p>2026年12月版（税込）</p></header>
 <main>
 <section id="monitor"><h2><span class="no">1</span>3ヶ月の卒業プログラム・食事サポート</h2>
-<p><span class="badge">2026年12月31日までのお申し込みはモニター価格</span></p>
+<p><span class="badge">2026年12月31日までのお申し込みが対象</span></p>
 <table class="price">
 <tr><th>卒業プログラム スタンダード<br><small>週1回×12回・3ヶ月／毎日の食事サポート</small></th><td class="yen"><span class="old">¥188,000（入会金込み）</span>¥118,000</td></tr>
 <tr><th>卒業プログラム ハード<br><small>週2回×24回・3ヶ月／毎日の食事サポート</small></th><td class="yen"><span class="old">¥288,000（入会金込み）</span>¥198,000</td></tr>
 <tr><th>オンライン食事サポート（3ヶ月）<br><small>毎日の食事写真にフィードバック＋月1回のZoom面談</small></th><td class="yen"><span class="old">¥59,800</span>¥39,800</td></tr>
 </table>
-<p style="font-size:14px;color:#6b655b">金額は税込です。通常価格の卒業プログラムは、上の料金に入会金 ¥20,000 が含まれています（ご紹介の方は入会金なし・オンラインは入会金なし）。モニター価格は入会金込みで、ビフォーアフター写真（顔出しはご相談）・感想・アンケートへのご協力をお願いしています。</p></section>
+<p style="font-size:14px;color:#6b655b">金額は税込です。通常価格の卒業プログラムは、ベース料金（スタンダード ¥168,000・ハード ¥268,000）に入会金 ¥20,000 を含めた金額です（ご紹介の方は入会金なし。オンラインは入会金なし）。モニター価格は入会金込みです。2027年1月1日からは、自動的に通常価格に戻ります。モニターの方には、感想・アンケートへのご協力をお願いしています。</p></section>
 <section id="monthly"><h2><span class="no">2</span>卒業後・月額のプラン</h2>
 <table class="price">
 <tr><th>継続ハード（月8回）</th><td class="yen">¥72,000／月</td></tr>
@@ -82,9 +83,9 @@ a{color:#7a5f17}
 </table></section>
 <section id="rule"><h2><span class="no">4</span>お支払いとキャンセル</h2>
 <ul><li><b>開始日</b>：パーソナルと月額プランは毎月1日スタート。オンライン食事サポートはいつからでもOK。開始日までは食事サポートとアドバイスが無料です。</li>
-<li><b>3ヶ月プラン</b>：一括（開始日まで）か3回払い（1回目 開始日まで／2回目 開始月の20日まで／3回目 翌月20日まで）。</li>
-<li><b>月額プラン</b>：翌月分を前の月の20日までにお支払いください。やめるときも前の月の20日までにご連絡ください。</li>
-<li><b>お支払い方法</b>：銀行振込（振込手数料はお客様のご負担）。入金を確認したら領収書をお送りします。</li>
+<li><b>3ヶ月のスタートプラン</b>（卒業プログラム・オンライン食事サポート）：<b>銀行振込</b>で、一括（開始日まで）か3回払い（1回目 開始日まで／2回目 開始月の20日まで／3回目 翌月20日まで）。振込手数料はお客様のご負担です。</li>
+<li><b>継続プラン（月額）</b>：<b>クレジットカードの自動支払い、または銀行振込</b>。翌月分を前の月の20日までにお支払いください。やめるときも前の月の20日までにご連絡ください。</li>
+<li>入金を確認したら領収書をお送りします。</li>
 <li><b>キャンセル</b>：前日23:59までは無料で回数も戻ります（マイページから取り消せます）。当日のキャンセルは、ジム使用料 ¥2,500 か1回消化のどちらかを選べます。無断キャンセルは1回消化です。</li></ul>
 <p style="font-size:14px;color:#6b655b">くわしくは利用規約（第4版・2026年12月1日以降のお申し込みに適用）をご覧ください。すでにご契約中の方は、ご契約時の規約と申込内容確認書のとおりです。</p></section>
 
