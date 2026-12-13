@@ -133,7 +133,24 @@ html[data-theme="D"]{--gold:#a3e635;--ink:#f3f4f6;--muted:#9ca3af;--line:#3a3f46
 <div class="mask" id="mask"><div class="sheet" id="ed"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="https://static.liff.line.me/liff/edge/2/sdk.js"></script>
+<script>
+/* LIFF SDK を読む（マイページと同じ static.line-scdn.net。読めなかったときだけ、もう一方を1回だけ試す）。
+   window.LIFF_READY は「読めた／読めなかった」で必ず終わる Promise。すでに liff があれば（テスト用のにせ物など）そのまま使う */
+var LIFF_SDKS=['https://static.line-scdn.net/liff/edge/2/sdk.js','https://static.liff.line.me/liff/edge/2/sdk.js'];
+window.LIFF_READY=new Promise(function(done){
+ if(typeof liff!=='undefined'){done(true);return;}
+ if(/(?:^|[?&])demo=1(?:&|$)/.test(location.search)){done(false);return;}   // 見本モードはLINEを使わないので読まない
+ var i=0;
+ (function next(){
+  if(i>=LIFF_SDKS.length){done(false);return;}
+  var sc=document.createElement('script');sc.src=LIFF_SDKS[i++];sc.async=false;
+  var t=setTimeout(function(){sc.onload=sc.onerror=null;next();},10000);   // 10秒で読めなければ次へ
+  sc.onload=function(){clearTimeout(t);if(typeof liff!=='undefined')done(true);else next();};
+  sc.onerror=function(){clearTimeout(t);next();};
+  document.head.appendChild(sc);
+ })();
+});
+</script>
 
 <script id="sched-logic">
 /* ===== 画面のロジック（DOMを使わない。テスト/ で jsc から読んで確かめる） ===== */
@@ -217,7 +234,7 @@ function idToken(){
   if(dec&&dec.exp&&dec.exp*1000<Date.now()+60000){   // 期限切れ（または1分以内）なら取り直す
    var n=0;try{n=+sessionStorage.getItem('guAdmRelogin')||0;}catch(e){}
    if(Date.now()-n>60000){try{sessionStorage.setItem('guAdmRelogin',String(Date.now()));}catch(e){}
-    if(liff.isInClient()){location.reload();}else{try{liff.logout();}catch(e){}liff.login({redirectUri:location.href});}
+    if(liff.isInClient()){location.reload();}else{try{liff.logout();}catch(e){}if(!goLogin())showLoginRetry();}
     return new Promise(function(){});}
   }
   IDT=liff.getIDToken()||IDT;}catch(e){}
@@ -382,9 +399,34 @@ function bind(){
 }
 
 /* ---------- 開いたとき ---------- */
+/* ---------- LINEの外（Mac・PCのブラウザ）でのログイン ---------- */
+var LOGIN_KEY='guAdmLoginTry', LOGIN_MAX=2, LOGIN_WIN=5*60000;
+/* ログインの往復で付く一時的な値（code・state など）を外したURL。?demo・?theme などほかの値は残す */
+function cleanHref(href){
+ var u;try{u=new URL(href||location.href);}catch(e){return href||location.href;}
+ ['code','state','liffClientId','liffRedirectUri','liff.state','error','error_description','friendship_status_changed'].forEach(function(k){u.searchParams.delete(k);});
+ u.hash='';return u.toString();
+}
+function loginTries(){var a=[];try{a=JSON.parse(sessionStorage.getItem(LOGIN_KEY)||'[]');}catch(e){a=[];}var now=Date.now();return (Array.isArray(a)?a:[]).filter(function(t){return now-t<LOGIN_WIN;});}
+function loginReset(){try{sessionStorage.removeItem(LOGIN_KEY);}catch(e){}}
+/* ログイン画面へ。5分のうちに2回やってもだめなら false（自動ではもう行かない＝ループしない） */
+function goLogin(force){
+ var a=force?[]:loginTries();
+ if(a.length>=LOGIN_MAX)return false;
+ a.push(Date.now());
+ if(!force){try{sessionStorage.setItem(LOGIN_KEY,JSON.stringify(a));if(sessionStorage.getItem(LOGIN_KEY)!==JSON.stringify(a))return false;}catch(e){return false;}}   // 回数を覚えられない環境では自動で行かない（ボタンで行く）
+ showMsg('LINEのログイン画面に移動しています…');
+ try{liff.login({redirectUri:cleanHref(location.href)});}catch(e){showLoginRetry();}
+ return true;
+}
+function showLoginRetry(){
+ showMsg('LINEのログインがうまくいきませんでした。<br><span class="muted">下のボタンから、もう一度ログインしてください。LINEアプリからなら、トーク画面のリンクで開けます。</span><br><button class="pri" onclick="loginReset();goLogin(true)">LINEでログイン</button> <button class="ghost" onclick="location.reload()">もう一度読み込む</button>',true);
+}
+function inClient(){try{return !!(window.liff&&liff.isInClient&&liff.isInClient());}catch(e){return false;}}
+
 function fail(e){
  var m=(e&&e.message)||NET_ERR;
- if(e&&e.denied){WEEKS={};showMsg('<b>権限がありません</b><br><span class="muted">この画面は管理者だけが使えます。</span>',true);return;}
+ if(e&&e.denied){WEEKS={};showMsg('<b>権限がありません</b><br><span class="muted">この画面は管理者だけが使えます。</span>'+(inClient()||DEMO?'':'<br><button class="ghost" style="margin-top:12px" onclick="try{liff.logout();}catch(e){}loginReset();goLogin(true)">別のLINEアカウントでログインし直す</button>'),true);return;}
  if(!W()){showMsg(esc(m)+'<br><button class="pri" onclick="location.reload()">もう一度読み込む</button>',true);return;}
  toast(m,true);
 }
@@ -395,14 +437,26 @@ function start(){
   $('demo').innerHTML='<div class="demo"><b>見本</b>見本モードです（ダミーのデータ）。直しても<u>保存されません</u>。</div>';
   go(SL.mondayOf(SL.todayJst()));return;
  }
- if(typeof liff==='undefined'){showMsg('LINEから開いてください。<br><a class="muted" href="'+LIFF_URL+'">'+esc(LIFF_URL)+'</a>',true);return;}
- liff.init({liffId:LIFF_ID}).then(function(){
-  if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}
-  IDT=liff.getIDToken()||'';
-  if(!IDT){showMsg('LINEの確認ができませんでした。許可の画面で同意してから、もう一度開いてください。',true);return;}
-  try{if(location.search.indexOf('code=')>=0||location.search.indexOf('liffClientId')>=0)history.replaceState(null,'',location.pathname);}catch(e){}
-  fetchWeek('').then(function(w){cur=w.from;want=w.from;render();prefetch();},fail);
- }).catch(function(){showMsg('LINEから開いてください。<br><a class="muted" href="'+LIFF_URL+'">'+esc(LIFF_URL)+'</a>',true);});
+ window.LIFF_READY.then(function(okSdk){
+  if(!okSdk||typeof liff==='undefined'){
+   showMsg('LINEのログインのしくみ（LIFF）を読み込めませんでした。<br><span class="muted">インターネットにつながっているか確かめて、もう一度読み込んでください。広告ブロックなどの機能があれば、このページだけ止めてください。</span><br><button class="pri" onclick="location.reload()">もう一度読み込む</button>',true);return;}
+  var back=/[?&]code=/.test(location.search);   // ログインから戻ってきたところ
+  liff.init({liffId:LIFF_ID}).then(function(){
+   if(!liff.isLoggedIn()){if(!goLogin())showLoginRetry();return;}
+   IDT=liff.getIDToken()||'';
+   if(!IDT){
+    if(inClient()){showMsg('LINEの確認ができませんでした。許可の画面で同意してから、もう一度開いてください。',true);return;}
+    try{liff.logout();}catch(e){}if(!goLogin())showLoginRetry();return;}
+   try{var c=cleanHref(location.href);if(c!==location.href)history.replaceState(null,'',c);}catch(e){}
+   loginReset();
+   fetchWeek('').then(function(w){cur=w.from;want=w.from;render();prefetch();},fail);
+  }).catch(function(){
+   if(inClient()){showMsg('LINEから開いてください。<br><a class="muted" href="'+LIFF_URL+'">'+esc(LIFF_URL)+'</a>',true);return;}
+   /* LINEの外：ログインから戻ったのに確かめられない（期限切れの code など）→ 1回だけ自動でやり直し、それでもだめならボタン */
+   if(back&&goLogin())return;
+   showLoginRetry();
+  });
+ });
 }
 start();
 </script>
