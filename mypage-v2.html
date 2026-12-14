@@ -150,7 +150,7 @@ h2{font-size:12px;color:var(--gold);margin:0 0 6px;letter-spacing:.06em;font-wei
 .slots4 button.on{background:#1d1b18;color:#fff;border-color:#1d1b18}
 .phs{display:flex;gap:8px;flex-wrap:wrap}.phs img,.phs .plus{width:78px;height:78px;border-radius:10px;object-fit:cover}
 .phs .plus{border:1.5px dashed #c9bfa8;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8a7f68;font-size:12px;font-weight:700;cursor:pointer;background:#fff}
-.mdel{color:#b4372a;text-align:center;font-size:13px;font-weight:700;margin-top:12px;background:none;border:0;width:100%}
+.ed input.dish{width:100%;font-size:16px;font-weight:700;text-align:left;padding:10px;border:1px solid #e6dfd0;border-radius:12px;background:#fff;box-sizing:border-box}.mph{font-size:10.5px;font-weight:700;color:#6b655b;margin-left:6px}.mdel{color:#b4372a;text-align:center;font-size:13px;font-weight:700;margin-top:12px;background:none;border:0;width:100%}
 .warn{background:#fff6e6;border:1px solid #efc98a;color:#7a4a06;border-radius:10px;padding:7px 10px;font-size:12.5px;margin:6px 0}
 .psh{grid-column:1/-1;background:#fff;border:1.5px solid #d4af37;border-radius:14px;padding:10px;margin:0 0 4px;box-shadow:0 6px 16px rgba(0,0,0,.08)}
 .pc.sel{outline:3px solid #d4af37;outline-offset:1px}
@@ -670,7 +670,7 @@ function mealList(){
   if(!list.length) h+='<div class="muted" style="padding:10px 0">この日の記録はありません。</div>';
   list.forEach(function(x){
     var ph=x.photos&&x.photos[0]?'<img class="ph" src="'+esc(x.photos[0].thumb)+'" alt="" onerror="this.outerHTML=\'<div class=ph>写真</div>\'">':'<div class="ph">写真なし</div>';
-    h+='<div class="mitem" onclick="openEd(\''+esc(x.id)+'\')">'+ph+'<div class="it"><div class="tm">'+esc(x.time||'時間なし')+'<span class="mtag'+(x.slot==='間食'?' sn':'')+'">'+esc(x.slot)+'</span></div><div class="dn">'+esc(x.dish||x.note||'')+'</div></div><div class="chev">›</div></div>';
+    h+='<div class="mitem" onclick="openEd(\''+esc(x.id)+'\')">'+ph+'<div class="it"><div class="tm">'+esc(x.time||'時間なし')+'<span class="mtag'+(x.slot==='間食'?' sn':'')+'">'+esc(x.slot)+'</span>'+(mlFix()&&x.photoCount>1?'<span class="mph">写真'+x.photoCount+'枚</span>':'')+'</div><div class="dn">'+esc(x.dish||x.note||'')+'</div></div><div class="chev">›</div></div>';
   });
   h+='<button type="button" class="madd" onclick="openEd(\'\')">＋ 食事を追加</button>';
   var fl=mlFastLine(); if(fl) h+='<div class="mfast">'+esc(fl)+'</div>';
@@ -680,13 +680,16 @@ function mlFind(id){ var hit=null; Object.keys((ML&&ML.days)||{}).forEach(functi
 function openEd(id){
   var x=id?mlFind(id):null;
   var now=new Date(), hm=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2);
-  ED={id:id||'', date:x?x.date:MDAY, time:x?x.time:(MDAY===todayOf()?hm:'12:00'), slot:x?x.slot:'', photos:x?(x.photos||[]):[], photo:null, preview:''};
+  ED={id:id||'', date:x?x.date:MDAY, time:x?x.time:(MDAY===todayOf()?hm:'12:00'), slot:x?x.slot:'', photos:x?(x.photos||[]):[], photo:null, preview:'', dish:x?(x.dish||''):'', pc:x?(x.photoCount||(x.photos||[]).length||0):0, manual:false};
   if(!ED.slot) ED.slot=autoSlot(ED.time);
   ED_DEL=false; ERR=''; MSG=''; render(); window.scrollTo(0,0);
 }
 function autoSlot(t){ var m=String(t||'').split(':'), v=(+m[0])*60+(+m[1]||0); if(v>=240&&v<630) return '朝食'; if(v>=630&&v<930) return '昼食'; if(v>=930&&v<1260) return '夕食'; return '間食'; }
-function edKeep(){ var a=document.getElementById('ed_d'), b=document.getElementById('ed_t'); if(a) ED.date=a.value; if(b) ED.time=b.value; }
-function edSlot(s){ edKeep(); ED.slot=s; render(); }
+function edKeep(){ var a=document.getElementById('ed_d'), b=document.getElementById('ed_t'), c=document.getElementById('ed_dish'); if(a) ED.date=a.value; if(b) ED.time=b.value; if(c) ED.dish=c.value; }
+function edSlot(s){ edKeep(); ED.slot=s; ED.manual=true; render(); }
+/* v16.20：時間を変えたら、区分を時間から自動で合わせる（区分を手で選んだあとは変えない） */
+function edTimeChg(){ var old=ED.time; edKeep(); if(mlFix()&&!ED.manual&&ED.time&&ED.time!==old){ ED.slot=autoSlot(ED.time); render(); } }
+function mlFix(){ return !!(ML&&ML.fix); }
 function edPick(){ edKeep(); var f=document.getElementById('ed_f'); if(f) f.click(); }
 function edFile(el){
   var file=el.files&&el.files[0]; if(!file) return;
@@ -703,17 +706,19 @@ function edView(){
   var h='<div class="card ed"><div class="row"><h2 style="margin:0">'+(ED.id?'記録を直す':'食事を追加')+'</h2><button type="button" class="ghost" style="width:auto;padding:4px 10px" onclick="ED=null;ERR=\'\';render()">閉じる</button></div>';
   h+='<div class="two"><div><div class="lbl2">日付</div><select id="ed_d">';
   mlDays().slice().reverse().forEach(function(d){ h+='<option value="'+d+'"'+(d===ED.date?' selected':'')+'>'+(d===todayOf()?'きょう ':'')+esc(mdw(d))+'</option>'; });
-  h+='</select></div><div><div class="lbl2">時間</div><input id="ed_t" type="time" value="'+esc(ED.time)+'"></div></div>';
+  h+='</select></div><div><div class="lbl2">時間</div><input id="ed_t" type="time" value="'+esc(ED.time)+'"'+(mlFix()?' onchange="edTimeChg()"':'')+'></div></div>';
   h+='<div class="lbl2">区分</div><div class="slots4">';
   SLOTS4.forEach(function(s){ h+='<button type="button" class="'+(ED.slot===s?'on':'')+'" onclick="edSlot(\''+s+'\')">'+s+'</button>'; });
-  h+='</div><div class="lbl2">写真</div><div class="phs">';
+  h+='</div>';
+  if(mlFix()) h+='<div class="lbl2">料理（空でもOK）</div><input id="ed_dish" class="dish" type="text" maxlength="50" value="'+esc(ED.dish||'')+'" placeholder="例：鶏むね肉とサラダ">';
+  h+='<div class="lbl2">写真'+(mlFix()&&ED.id&&ED.pc>1?'（'+ED.pc+'枚まとまっています）':'')+'</div><div class="phs">';
   (ED.photos||[]).forEach(function(p){ h+='<img src="'+esc(p.thumb)+'" alt="">'; });
   if(ED.preview) h+='<img src="'+ED.preview+'" alt="">';
   if(!ED.preview) h+='<div class="plus" onclick="edPick()"><span style="font-size:22px">＋</span>写真を足す</div>';
   h+='</div><input id="ed_f" type="file" accept="image/*" style="display:none" onchange="edFile(this)">';
   h+='<button type="button" class="btn up" style="margin-top:14px" onclick="edSave()" '+(BUSY?'disabled':'')+'>'+(BUSY?'保存しています…':'保存する')+'</button>';
   h+='<button type="button" class="ghost up" onclick="ED=null;ERR=\'\';render()">やめる</button>';
-  if(ED.id) h+='<button type="button" class="mdel" onclick="edDel()">'+(ED_DEL?'もう一度押すと消します':'この記録を消す')+'</button>';
+  if(ED.id) h+='<button type="button" class="mdel" onclick="edDel()">'+(ED_DEL?'もう一度押すと消します'+(mlFix()&&ED.pc>1?'（写真'+ED.pc+'枚ぶん）':''):(mlFix()&&ED.pc>1?'この食事を消す（写真'+ED.pc+'枚）':'この記録を消す'))+'</button>';
   return h+'</div>';
 }
 function edAfter(v,msg){ BUSY=false; if(v&&v.enabled){ ML=v; if(v.meals) D.meals=v.meals; } H=null; MDAY=ED&&ED.date||MDAY; ED=null; MSG=msg; render(); window.scrollTo(0,0); }
@@ -722,15 +727,22 @@ function edSave(){
   if(!ED.time){ ERR='食べた時間を選んでください。'; render(); return; }
   if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   BUSY=true; ERR=''; render();
-  call('mealLogSave',{token:TOKEN,f:{id:ED.id,date:ED.date,time:ED.time,slot:ED.slot,photo:ED.photo}}).then(function(v){ edAfter(v, ED&&ED.id?'記録を直しました。':'記録しました。'); })
-  .catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+  var sf={id:ED.id,date:ED.date,time:ED.time,slot:ED.slot,photo:ED.photo}; if(mlFix()) sf.dish=ED.dish||'';
+  call('mealLogSave',{token:TOKEN,f:sf}).then(function(v){ edAfter(v, ED&&ED.id?'記録を直しました。':'記録しました。'); })
+  .catch(function(e){ edFail(e); });
 }
 function edDel(){
   if(BUSY||!ED||!ED.id) return;
   if(!ED_DEL){ ED_DEL=true; render(); return; }
   BUSY=true; ERR=''; render();
   call('mealLogDelete',{token:TOKEN,f:{id:ED.id,date:ED.date}}).then(function(v){ edAfter(v,'記録を消しました。'); })
-  .catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+  .catch(function(e){ edFail(e); });
+}
+/* v16.20：すでに消えた記録など（古い画面）→ 理由を出して、一覧を読み直す */
+function edFail(e){
+  BUSY=false; var m=(e&&e.message)||NET_ERR;
+  if(mlFix()&&String(m).indexOf('見つかりませんでした')>=0){ ED=null; ED_DEL=false; ERR=''; MSG='この記録は見つかりませんでした。一覧を更新しました。'; ML=null; loadMeals(true); render(); return; }
+  ERR=m; render();
 }
 
 function goalLine(g){
