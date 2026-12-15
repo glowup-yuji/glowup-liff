@@ -293,6 +293,28 @@ main{padding:0 14px 16px}
 .egoal{background:#0b0a08;color:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}
 .egoal .n{color:#d4af37;font-size:12px;font-weight:800}
 .egoal p{margin:4px 0 0;font-weight:800;line-height:1.45}
+
+/* ---- 2026-12-16 動いていることが分かる表示（読み込み中・送信中・完了画面） ---- */
+#busybar{position:fixed;left:0;right:0;top:0;height:3px;z-index:90;display:none;background:linear-gradient(90deg,transparent,#d4af37,transparent) no-repeat;background-size:45% 100%;animation:bb 1.1s linear infinite}
+body.wait #busybar{display:block}
+@keyframes bb{0%{background-position:-60% 0}100%{background-position:160% 0}}
+#busytoast{position:fixed;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translateX(-50%);z-index:95;background:#0b0a08;color:#fff;border-radius:999px;padding:9px 18px;font-size:14px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.3);display:none;white-space:nowrap;max-width:92vw}
+body.busy #busytoast{display:block}
+#busytoast .spin{border-color:#6b5a1f;border-top-color:#d4af37}
+.waitbox{display:flex;align-items:center;justify-content:center;gap:2px;padding:14px 4px 6px;color:var(--muted);font-size:14px;font-weight:700}
+.waitbox .spin{width:16px;height:16px;margin-right:8px;vertical-align:middle}
+.gsk{height:56px;border-radius:12px;margin:8px 0;background:linear-gradient(90deg,#f1ecdf 25%,#f8f4ea 37%,#f1ecdf 63%);background-size:400% 100%;animation:gsk 1.2s ease infinite}
+@keyframes gsk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.dn{text-align:center;padding:22px 14px 16px}
+.dn .ck{width:52px;height:52px;line-height:52px;border-radius:50%;background:#b08d2e;color:#fff;font-size:28px;margin:0 auto 10px}
+.dn h1{font-size:19px;margin:0}
+.notice{background:#fbf3dc;border:1px solid #ecd9a0;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:6px}
+.dl2{margin:6px 0 0}
+.dl2 dt{font-size:11.5px;color:var(--muted);font-weight:700;margin-top:10px}
+.dl2 dd{margin:2px 0 0;font-weight:700;font-size:15px}
+.dl2 dd.old{text-decoration:line-through;color:var(--muted);font-weight:400}
+.btn .spin{border-color:#6b5a1f;border-top-color:#d4af37}
+.lockmsg{background:#fbf3dc;border:1px solid #ecd9a0;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-top:8px;color:#5a4a1a;line-height:1.55}
 </style>
 </head>
 <body>
@@ -302,7 +324,8 @@ main{padding:0 14px 16px}
   <button type="button" data-tab="graph">履歴</button>
   <button type="button" data-tab="book">予約</button>
 </div>
-<main id="app"><div class="center muted">開いています…</div></main>
+<main id="app"><div class="center muted"><div class="waitbox"><span class="spin"></span>読み込んでいます…</div><div class="gsk"></div><div class="gsk"></div></div></main>
+<div id="busybar"></div><div id="busytoast" role="status" aria-live="polite"><span class="spin"></span><span id="busytxt">保存しています…</span></div>
 <script src="https://static.liff.line.me/liff/edge/2/sdk.js"></script>
 <script>
 var LIFF_ID = '2012605802-7XWt8wqw';
@@ -321,6 +344,8 @@ var RS = {w:'', f:'', c:0, h:0};
 var COND = [[1,'悪い'],[2,'やや悪い'],[3,'ふつう'],[4,'良い'],[5,'とても良い']];
 var HUNG = [[1,'ない'],[2,'少し'],[3,'ふつう'],[4,'強い'],[5,'とても強い']];
 var BKIND = '', BDAY = '', PICK = null, BUSY = false;
+var STAFF = '山本', LOCK_H = 24;   // 12/16：お客様に見せる担当者の本名（あだ名は使わない）／マイページから変更・キャンセルできるのは開始の何時間前までか（サーバーの設定と同じ）
+var BKC = false, DONE = null, BUSY_TXT = '保存しています…', TOAST = '', SYNC = false, HERR = false, LASTN = '';   // 12/16：BKC＝予約内容の確認を開いている／DONE＝予約・変更の完了画面／TOAST・SYNC＝動いていることの表示／HERR＝履歴が読めなかった
 var SLERR = false;   // 空きの読み込みに失敗した（再読み込みボタンを出す）
 var CX = null, CH = null, CHC = false, CHGY = null, CHERR = '';   // v16.17：CHGY＝変更画面の空き（今の予約を外したもの）   // v16.16：キャンセルの確認／変更する予約／変更の確認
 var GY = null, BGYM = '';   // ジム予約：GY=ジムごとの空き（null=まだ／false=ジム予約なし）、BGYM=選んだジムID
@@ -334,6 +359,39 @@ function beta(){ return BETA_ALL || (D && String(D.name||'').replace(/\s/g,'')==
 var WD = ['日','月','火','水','木','金','土'];
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+/* ---- 12/16：「動いています」の表示まわり ---- */
+function W(t){ return '<div class="waitbox"><span class="spin"></span>'+t+'</div><div class="gsk"></div><div class="gsk"></div>'; }
+function syncBar(){
+  var b=document.body; if(!b) return;
+  if(!BUSY) BUSY_TXT='保存しています…';
+  var wait = BUSY || SYNC || !!TOAST || !!STALE_NOTE || (TAB==='book'&&(PENDING.s||(CH&&CHGY===null)||(!CH&&D&&BKIND==='パーソナル'&&GY===null&&!SLERR))) || (TAB==='graph'&&(PENDING.h||PENDING.e)) || (TAB==='kyou'&&(PENDING.p||PENDING.m||(PENDING.t&&!T)));
+  b.classList.toggle('wait',!!wait);
+  var txt=BUSY?BUSY_TXT:TOAST;
+  b.classList.toggle('busy',!!txt);
+  var t=document.getElementById('busytxt'); if(t&&txt) t.textContent=txt;
+}
+/* 12/16：開始の24時間を切った予約は、マイページから変更・キャンセルできない（サーバーも同じルール。サーバーの返事 lock24／lockMsg を優先） */
+function bkLock(b){
+  if(b.lock24===true) return true;
+  if(b.lock24===false) return false;
+  return !!(b.ms && b.state==='予約済' && b.ms>Date.now() && b.ms-Date.now()<LOCK_H*3600000);
+}
+function lockText(b){ return (b&&b.lockMsg)||('ご予約の'+LOCK_H+'時間前を過ぎているため、マイページからの変更・キャンセルはできません。お手数ですが、公式LINEのトークで'+STAFF+'に直接ご相談ください。'); }
+function lockBox(b){ return '<div class="lockmsg">'+esc(lockText(b))+'</div><button type="button" class="ghost" style="margin-top:8px" onclick="closeOrBack()">公式LINEのトークにもどる</button>'; }
+function closeOrBack(){
+  try{ if(window.liff&&liff.isInClient&&liff.isInClient()){ liff.closeWindow(); return; } }catch(e){}
+  try{ window.close(); }catch(e2){}
+  DONE=null; render(); window.scrollTo(0,0);   // LINEの外では閉じられないので、予約の画面にもどる
+}
+function hm(ms){ var n=Number(ms); if(!(n>1e11)) return ''; var d=new Date(n+9*3600000); return ('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2); }
+/* 送信（予約・変更）は、止まって見えないように時間切れをつける。時間切れでも「予約が入ったかもしれない」ので、確認を促す */
+var SEND_TIMEOUT_MSG='通信に時間がかかっています。予約が入っているかもしれないので、「予約」タブの「入っている予約」を確認してから、もう一度お試しください。';
+function callSend(action, q){
+  return within(call(action,q), 45000, action).catch(function(e){
+    if(e&&/^timeout/.test(String(e.message||''))){ var x=new Error(SEND_TIMEOUT_MSG); x.timeout=true; throw x; }
+    throw e;
+  });
+}
 function call(action, params){
   var body = {action: action};
   if (params) for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) body[k] = params[k];
@@ -350,7 +408,7 @@ function lastW(){
   var w=D&&D.weights, list=(w&&(w.recent||w.entries||w.all))||[];
   return list[0]||null;
 }
-function go(tab){ TAB=tab; ME=null; GOAL_OPEN=false; MSG=''; ERR=''; PICK=null; if(tab==='book') loadSlots(); if(tab==='graph'){ loadHistory(); loadEvals(); } render(); window.scrollTo(0,0); }
+function go(tab){ TAB=tab; ME=null; GOAL_OPEN=false; MSG=''; ERR=''; PICK=null; BKC=false; DONE=null; if(tab==='book') loadSlots(); if(tab==='graph'){ loadHistory(); loadEvals(); } render(); window.scrollTo(0,0); }
 
 function todoView(){
   if(beta()) return todoPlanView();   // v16.11：組んだ1週間の予定から、きょうの分だけを出す
@@ -378,7 +436,7 @@ function todoPlanView(){
   var t=PW&&PW.weeks&&PW.weeks[0]?PW.weeks[0].days.filter(function(d){return d.isToday;})[0]:null;
   var any=t&&(t.b.s||t.l.s||t.d.s);
   var h='<div class="card todo"><div class="l">きょうの予定'+(t?'　・　'+esc(t.label):'')+'</div>';
-  if(!PW){ return h+'<div class="txt">'+((PENDING.p||!TOKEN||!PLAN_TRIED)?'読み込み中…':'予定を読めませんでした。開き直してください。')+'</div></div>'; }
+  if(!PW){ return h+'<div class="txt">'+((PENDING.p||!TOKEN||!PLAN_TRIED)?'<span class="spin"></span>読み込んでいます…':'予定を読めませんでした。開き直してください。')+'</div></div>'; }
   if(!t){ return h+'<div class="txt">きょうの予定はまだありません。</div><button type="button" class="btn" style="background:#d4af37;color:#0b0a08" onclick="openPlan(0)">予定を組む</button></div>'; }
   /* v16.14（12/9）：朝・昼・夜を行で並べる。行を押すと、その場で予定を変えられる（r2：空の枠も「未定」で出して押せる） */
   var r='<div class="tplan"><div class="hd"><b>今日の予定</b><span>'+esc(t.label)+'</span></div>';
@@ -616,13 +674,13 @@ function viewPlan(){
   h+='<div class="row" style="gap:6px;margin-top:8px">';
   if(PSTEP>1) h+='<button type="button" class="ghost" onclick="PSTEP--;PWARN=\'\';render()">戻る</button>';
   if(PSTEP<3) h+='<button type="button" class="ghost" onclick="PSTEP++;PWARN=\'\';render()">次へ</button>';
-  h+='</div><button type="button" class="btn up" onclick="savePlan()" '+(BUSY?'disabled':'')+'>この予定で保存する</button>';
+  h+='</div><button type="button" class="btn up" onclick="savePlan()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>保存しています…':'この予定で保存する')+'</button>';
   h+='<p class="muted" style="margin:6px 0 0">保存したあとも、いつでも直せます。毎朝、その日の予定をお送りします。</p></div>';
   return h;
 }
 var PV_CLOSED=false;
 function planOnly(){
-  if(!PW) return '<div class="card"><h2>1週間の予定</h2><p class="muted">予定を読み込み中…</p></div>';
+  if(!PW) return '<div class="card"><h2>1週間の予定</h2><p class="muted"><span class="spin"></span>予定を読み込んでいます…</p></div>';
   var h='';
   PW.weeks.forEach(function(w,i){
     h+='<div class="card"><div class="row"><h2>'+(i===0?'今週の予定':'来週の予定')+'</h2><span class="muted">'+esc(md(w.from))+'〜'+esc(md(w.to))+'</span></div>';
@@ -632,7 +690,7 @@ function planOnly(){
   return h;
 }
 function planCard(){
-  if(!PW) return PENDING.p?'<div class="card muted">予定を読み込み中…</div>':'';
+  if(!PW) return PENDING.p?'<div class="card muted"><span class="spin"></span>予定を読み込んでいます…</div>':'';
   var w=PW.weeks[0], t=w.days.filter(function(d){return d.isToday;})[0];
   var h='<div class="card"><div class="row"><h2>1週間の予定</h2><span class="muted">'+esc(md(w.from))+'〜'+esc(md(w.to))+'</span></div>';
   h+=pGrid(w.days,false,true);
@@ -661,7 +719,7 @@ function mlFastLine(){
   return 'ファスティング：いま '+Math.floor(mins/60)+'時間'+('0'+(mins%60)).slice(-2)+'分（最後の食事 '+(x.date===todayOf()?'':md(x.date)+' ')+x.time+'）';
 }
 function mealList(){
-  if(!ML) return '<div class="card muted">'+((PENDING.m||!TOKEN)?'食事の記録を読み込み中…':'食事の記録を読めませんでした。開き直してください。')+'</div>';
+  if(!ML) return '<div class="card muted">'+((PENDING.m||!TOKEN)?'<span class="spin"></span>食事の記録を読み込んでいます…':'食事の記録を読めませんでした。開き直してください。')+'</div>';
   var days=mlDays(); if(!MDAY||days.indexOf(MDAY)<0) MDAY=days[days.length-1];
   var h='<div class="card"><div class="row"><h2>食事の記録</h2><span class="muted">押すと直せます</span></div><div class="mchips">';
   days.forEach(function(d){ var n=((ML.days||{})[d]||[]).length; h+='<button type="button" class="'+(d===MDAY?'on':'')+'" onclick="MDAY=\''+d+'\';render()">'+(d===todayOf()?'きょう':Number(d.split('-')[2]))+(n?'<br><span style="font-size:10px">'+n+'件</span>':'<br><span style="font-size:10px;opacity:.5">—</span>')+'</button>'; });
@@ -693,8 +751,9 @@ function mlFix(){ return !!(ML&&ML.fix); }
 function edPick(){ edKeep(); var f=document.getElementById('ed_f'); if(f) f.click(); }
 function edFile(el){
   var file=el.files&&el.files[0]; if(!file) return;
-  var rd=new FileReader();
-  rd.onload=function(){ var img=new Image(); img.onload=function(){
+  var rd=new FileReader(); TOAST='写真を準備しています…'; syncBar();
+  rd.onerror=function(){ TOAST=''; syncBar(); ERR='写真を読み込めませんでした。もう一度選んでください。'; render(); };
+  rd.onload=function(){ var img=new Image(); img.onerror=function(){ TOAST=''; syncBar(); ERR='写真を読み込めませんでした。別の写真を選んでください。'; render(); }; img.onload=function(){ TOAST=''; syncBar();
     var max=1280, w=img.width, h=img.height, k=Math.min(1,max/Math.max(w,h));
     var cv=document.createElement('canvas'); cv.width=Math.round(w*k); cv.height=Math.round(h*k);
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
@@ -716,7 +775,7 @@ function edView(){
   if(ED.preview) h+='<img src="'+ED.preview+'" alt="">';
   if(!ED.preview) h+='<div class="plus" onclick="edPick()"><span style="font-size:22px">＋</span>写真を足す</div>';
   h+='</div><input id="ed_f" type="file" accept="image/*" style="display:none" onchange="edFile(this)">';
-  h+='<button type="button" class="btn up" style="margin-top:14px" onclick="edSave()" '+(BUSY?'disabled':'')+'>'+(BUSY?'保存しています…':'保存する')+'</button>';
+  h+='<button type="button" class="btn up" style="margin-top:14px" onclick="edSave()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>保存しています…':'保存する')+'</button>';
   h+='<button type="button" class="ghost up" onclick="ED=null;ERR=\'\';render()">やめる</button>';
   if(ED.id) h+='<button type="button" class="mdel" onclick="edDel()">'+(ED_DEL?'もう一度押すと消します'+(mlFix()&&ED.pc>1?'（写真'+ED.pc+'枚ぶん）':''):(mlFix()&&ED.pc>1?'この食事を消す（写真'+ED.pc+'枚）':'この記録を消す'))+'</button>';
   return h+'</div>';
@@ -778,7 +837,7 @@ function viewKyou(){
   if(!REC_ARMED){ REC_ARMED=true; if(wantRec()){ fillRec(); REC=true; } }
   var w=lastW(), tr=(D.weights&&D.weights.trend)||{}, z=D.zoom||{}, g=D.goal||{};
   var h=todoView();
-  if(PENDING.t && !T && !beta()) h+='<p class="muted" style="margin:0 0 8px">読み込み中</p>';
+  if(PENDING.t && !T && !beta()) h+='<p class="muted" style="margin:0 0 8px"><span class="spin"></span>読み込んでいます…</p>';
   h+='<div class="stat">';
   h+='<div><div class="k">体重</div><div class="v">'+(w&&w.weight!=null&&w.weight!==''?esc(w.weight)+' kg':'—')+'</div>'+(tr.change!=null&&tr.change!==''?'<div class="sub">開始 '+esc(chg(tr.change))+'kg</div>':'')+'</div>';
   h+='<div><div class="k">体脂肪</div><div class="v">'+(w&&w.fat!==''&&w.fat!=null?esc(w.fat)+' %':'—')+'</div>'+(tr.fatChange!==''&&tr.fatChange!=null?'<div class="sub">開始 '+esc(chg(tr.fatChange))+'%</div>':'')+'</div>';
@@ -801,7 +860,7 @@ function viewKyou(){
         if(x.s==='yes') h+='<input id="mt_'+p[0]+'" type="time" value="'+esc(x.t)+'">';
         h+='</div>';
       });
-      h+='<button type="button" class="btn up" onclick="saveMeal()" '+(BUSY?'disabled':'')+'>この時間で記録する</button>';
+      h+='<button type="button" class="btn up" onclick="saveMeal()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>記録しています…':'この時間で記録する')+'</button>';
       h+='<button type="button" class="ghost up" onclick="ME=null;ERR=\'\';render()">やめる</button>';
     }
     h+='</div>';
@@ -821,7 +880,7 @@ function viewKyou(){
     h+='<label>目標の体重（kg）</label><input id="g_w" inputmode="decimal" value="'+esc(g.weight==null?'':g.weight)+'">';
     h+='<label>いつまでに</label><input id="g_d" placeholder="例：2027-02-28" value="'+esc(g.deadline||'')+'">';
     h+='<label>なりたい姿</label><textarea id="g_v" rows="3">'+esc(g.vision||'')+'</textarea>';
-    h+='<button type="button" class="btn up" onclick="saveGoal()" '+(BUSY?'disabled':'')+'>保存する</button>';
+    h+='<button type="button" class="btn up" onclick="saveGoal()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>保存しています…':'保存する')+'</button>';
   }
   h+='</div>';
   if(REC) h+=recSheet();
@@ -906,7 +965,7 @@ function recSheet(){
   h+='<label>体調</label>'+recScale('c', COND);
   h+='<label>空腹感</label>'+recScale('h', HUNG);
   if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
-  h+='<button type="button" class="btn up" onclick="saveRec()" '+(BUSY?'disabled':'')+'>'+(BUSY?'記録しています…':'記録する')+'</button></div>';
+  h+='<button type="button" class="btn up" onclick="saveRec()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>記録しています…':'記録する')+'</button></div>';
   return h;
 }
 function saveRec(){
@@ -1028,7 +1087,11 @@ function bindTip(){
 }
 function viewGraph(){
   var h='<div class="hist">';
-  if(!H) h+='<div class="card muted">'+(PENDING.h?'読み込み中':'グラフはまだありません。')+'</div>';
+  if(!H){
+    if(PENDING.h||!TOKEN) h+='<div class="card muted">'+W('履歴を読み込んでいます…')+'</div>';
+    else if(HERR) h+='<div class="card"><div class="muted">履歴を読み込めませんでした。</div><button type="button" class="ghost" style="margin-top:8px" onclick="retryHist()">もう一度読み込む</button></div>';
+    else h+='<div class="card muted">グラフはまだありません。</div>';
+  }
   else {
     var rows=seriesRange(GR);
     var fas=fastRange(GR);
@@ -1109,7 +1172,7 @@ function evalStep(n, title, text){
 function evalSection(){
   var h='<div class="evals"><h2>過去の成績</h2>';
   if(!EVALS){
-    h+='<p class="muted">'+(PENDING.e?'読み込み中':'まだ総評はありません。毎週月曜と毎月1日の朝に届きます。')+'</p></div>';
+    h+='<p class="muted">'+(PENDING.e?'<span class="spin"></span>読み込んでいます…':'まだ総評はありません。毎週月曜と毎月1日の朝に届きます。')+'</p></div>';
     return h;
   }
   var items=EVALS.items||[];
@@ -1174,7 +1237,7 @@ function nextBook(){
   var u=(D.upcoming||[])[0];
   return u||null;
 }
-function selKind(k){ BKIND=k; BDAY=''; PICK=null; render(); }
+function selKind(k){ BKIND=k; BDAY=''; PICK=null; BKC=false; render(); }
 /* v16.19：ジムの様子のURL（https だけ）。LINEの中では、LINEのブラウザで別の画面として開く */
 function gymUrl(g){ var u=String((g&&g.url)||''); return /^https:\/\/[^\s"'<>]+$/i.test(u)?u:''; }
 function openGymUrl(ev,u){
@@ -1182,34 +1245,96 @@ function openGymUrl(ev,u){
   try{ if(window.liff&&liff.isInClient&&liff.isInClient()&&liff.openWindow){ liff.openWindow({url:u, external:false}); return false; } }catch(e){}
   return true;   // LINEの外：ふつうに新しいタブ（target=_blank）
 }
-function selGym(id){ BGYM=(BGYM===id?'':id); BDAY=''; PICK=null; render(); }
+function selGym(id){ BGYM=(BGYM===id?'':id); BDAY=''; PICK=null; BKC=false; render(); }
 function gymOf(res){ return (res&&res.gymMode&&res.gyms&&res.gyms.length)?res.gyms:false; }
-function selDay(d){ BDAY=d; PICK=null; render(); }
-function selT(ms){ PICK=slotsOf().filter(function(s){return String(s.ms)===String(ms);})[0]||null; render(); }
+function selDay(d){ BDAY=d; PICK=null; BKC=false; render(); }
+function selT(ms){ BKC=false; PICK=slotsOf().filter(function(s){return String(s.ms)===String(ms);})[0]||null; render(); }
+/* 12/16：予約は「内容の確認」→「送信しています…」→「完了画面」。完了画面に メニュー・方法・日時 を出して、まちがいがないか見られる */
+function tentGuess(){ return !!(curGym()||(D&&D.approval)); }
+function snapBook(g){
+  var z=D.zoom||{}, zm=(BKIND==='Zoom面談');
+  return {zm:zm, gym:g?{name:g.name,access:g.access||''}:null, day:PICK.day, time:PICK.time, ms:PICK.ms, len:(zm?z.len:D.len)};
+}
+function whenOf(s){
+  var t=s.day+' '+s.time+'〜', e=s.len?hm(Number(s.ms)+Number(s.len)*60000):'';
+  return t+e;
+}
+function rowsOf(s,whenLabel){
+  var r=[];
+  r.push(['メニュー',(s.zm?'Zoom面談':'パーソナルトレーニング')+(s.len?'（'+s.len+'分）':''),'']);
+  if(s.zm) r.push(['方法','Zoom（オンライン）','']);
+  else if(s.gym) r.push(['方法','ジムで対面：'+s.gym.name,s.gym.access]);
+  else r.push(['方法','対面','']);
+  r.push([whenLabel,whenOf(s),'']);
+  return r;
+}
+function dlHtml(rows){
+  var h='<dl class="dl2">';
+  rows.forEach(function(r){ h+='<dt>'+esc(r[0])+'</dt><dd'+(r[3]?' class="'+r[3]+'"':'')+'>'+esc(r[1])+(r[2]?'<div class="muted" style="font-weight:400">'+esc(r[2])+'</div>':'')+'</dd>'; });
+  return h+'</dl>';
+}
+function openBC(){ if(!PICK||BUSY) return; BKC=true; ERR=''; MSG=''; render(); }
+function closeBC(){ if(BUSY) return; BKC=false; ERR=''; render(); }
+function bcSheet(){
+  var g=curGym(), s=snapBook(g), tg=tentGuess();
+  var rows=rowsOf(s,tg?'仮予約の日時':'ご予約の日時'); rows.push(['お名前',(D.name||'')+' 様','']);
+  var h='<div class="shade" onclick="closeBC()"></div><div class="sheet" role="dialog" aria-label="予約内容の確認"><div class="grip"></div>';
+  h+='<h3 style="margin:6px 0 0">'+(tg?'仮予約内容の確認':'ご予約内容の確認')+'</h3><div class="what">'+dlHtml(rows)+'</div>';
+  h+='<p class="muted" style="margin:0 0 10px">'+(g?'この時点では「仮予約」です。ジムの空きを確認して、確定したら公式LINEでお知らせします。':(tg?'この時点では「仮予約」です。内容を確認して、確定したら公式LINEでお知らせします。':'日時に間違いがなければ、下のボタンを押してください。押すとすぐに予約が入ります。'))+'</p>';
+  if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
+  h+='<button type="button" class="btn up" onclick="doBook()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>送信しています…':(tg?'この内容で仮予約する':'この内容で予約する'))+'</button>';
+  h+='<button type="button" class="ghost" style="margin-top:8px" onclick="closeBC()" '+(BUSY?'disabled':'')+'>もどる</button></div>';
+  return h;
+}
+/* 送信のあと、予約一覧と空きを読み直す（完了画面はすぐ出す。読み直しは裏で） */
+function refreshAfter(){
+  SYNC=true; syncBar();
+  Promise.all([call('me',{token:TOKEN,lite:true}), call('slots',{token:TOKEN}).catch(function(){return null;})]).then(function(arr){
+    SYNC=false; D=arr[0]||D;
+    if(arr[1]){ GY=gymOf(arr[1]); if(arr[1].slots) D.slots=arr[1].slots; if(D.zoom&&arr[1].zoomSlots) D.zoom.slots=arr[1].zoomSlots; } else { GY=null; D.slots=null; }
+    syncBar(); render();
+  }).catch(function(){ SYNC=false; GY=null; if(D) D.slots=null; syncBar(); render(); });
+}
+function doneToList(){ DONE=null; render(); window.scrollTo(0,0); }
+function doneView(){
+  var d=DONE, h='<div class="card dn"><div class="ck">✓</div><h1>'+esc(d.title)+'</h1></div><div class="card">';
+  if(d.tent) h+='<div class="notice"><b>まだ予約は確定していません。</b><br>'+esc(d.lead)+'</div>';
+  else h+='<div class="notice"><b>受け付けました。</b><br>下の内容に間違いがないか、ご確認ください。</div>';
+  h+=dlHtml(d.rows);
+  h+='<p class="muted" style="margin:12px 0 0">この予約の変更・キャンセルは、ご予約の'+LOCK_H+'時間前まで、「予約」タブの「入っている予約」からできます。それ以降や、ご不明な点は、公式LINEのトークで'+STAFF+'にご相談ください。</p></div>';
+  if(SYNC) h+='<div class="muted" style="text-align:center;margin:0 0 8px"><span class="spin"></span>最新の予約を確認しています…</div>';
+  h+='<button type="button" class="btn up" onclick="doneToList()">入っている予約を見る</button>';
+  h+='<button type="button" class="ghost" style="margin-top:8px" onclick="closeOrBack()">公式LINEにもどる</button>';
+  return h;
+}
 function doBook(){
   if(!PICK||BUSY)return;
   if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
-  BUSY=true; ERR=''; MSG=''; render();
-  var g=curGym(), q={token:TOKEN, ms:PICK.ms, kind:BKIND};
+  var g=curGym(), q={token:TOKEN, ms:PICK.ms, kind:BKIND}, snap=snapBook(g);
   if(g) q.gym=g.id;
-  var okMsg=g?'仮予約を受け付けました。\nジムの空きを確認して、確定したら公式LINEでお知らせします。':'ご予約を受け付けました。';   // v16.16：ジムを選ぶ予約は、どのジムも仮予約
-  call('book',q).then(function(bk){
-    if(bk&&bk.tentative&&!g) okMsg='仮予約を受け付けました。\n内容を確認して、確定したら公式LINEでお知らせします。';   // 12/16：承認のしくみ（GU_APPROVAL）がオンのときはジムなしの予約・Zoom面談も仮予約
-    return Promise.all([call('me',{token:TOKEN,lite:true}), call('slots',{token:TOKEN}).catch(function(){return null;})]);   // 空きは slots の1回だけ（me で二重に計算しない）
-  }).then(function(arr){
-    D=arr[0]||D; if(arr[1]){ GY=gymOf(arr[1]); if(arr[1].slots) D.slots=arr[1].slots; if(D.zoom&&arr[1].zoomSlots) D.zoom.slots=arr[1].zoomSlots; } else { GY=null; D.slots=null; }
-    BUSY=false; PICK=null; BDAY=''; MSG=okMsg; render();
-  }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+  BUSY=true; BUSY_TXT='送信しています…'; ERR=''; MSG=''; render();
+  callSend('book',q).then(function(bk){
+    var tent=!!(g||(bk&&bk.tentative));   // v16.16：ジムを選ぶ予約はどれも仮予約／12/16：承認のしくみがオンのときは、ジムなしの予約・Zoom面談も仮予約（サーバーの返事 tentative を見る）
+    var rows=rowsOf(snap,tent?'仮予約の日時':'ご予約の日時');
+    if(snap.zm&&bk&&bk.note) rows[1][2]=bk.note;
+    DONE={title:tent?'仮予約を受け付けました':'ご予約を受け付けました', tent:tent, lead:g?'ジムの空きを確認して、確定したら公式LINEでお知らせします。':'GLOW UP.が内容を確認して、確定したら公式LINEでお知らせします。', rows:rows};
+    BUSY=false; BKC=false; PICK=null; BDAY=''; render(); window.scrollTo(0,0); refreshAfter();
+  }).catch(function(e){
+    BUSY=false; ERR=(e&&e.message)||NET_ERR;
+    if(e&&e.timeout){ BKC=false; PICK=null; refreshAfter(); }
+    else if(/埋まって|空きが|予約できません/.test(ERR)){ BKC=false; PICK=null; BDAY=''; GY=null; D.slots=null; render(); loadSlots(); return; }   // 枠がうまっていたら、空きを読み直す
+    render();
+  });
 }
 /* v16.16（12/9）：キャンセルは確認の画面を出す。当日は「当日キャンセル」（ジム使用料の確認つき） */
 function bkOf(id){ return (D.upcoming||[]).filter(function(b){return b.id===id;})[0]||null; }
-function cancelB(id,today){ var b=bkOf(id); if(!b||BUSY) return; CH=null; CHC=false; CX={id:id, today:!!today, b:b}; ERR=''; MSG=''; render(); }
+function cancelB(id,today){ var b=bkOf(id); if(!b||BUSY) return; if(bkLock(b)){ ERR=lockText(b); render(); return; } CH=null; CHC=false; CX={id:id, today:!!today, b:b}; ERR=''; MSG=''; render(); }
 function closeCX(){ CX=null; ERR=''; render(); }
 function doCancel(){
   if(BUSY||!CX)return;
   if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   var today=CX.today;
-  BUSY=true; ERR=''; MSG=''; render();
+  BUSY=true; BUSY_TXT='キャンセルしています…'; ERR=''; MSG=''; render();
   var feeTxt=FEE_TXT;
   call(today?'cancelToday':'cancel',{token:TOKEN, bookingId:CX.id}).then(function(v){ if(v&&v.fee) feeTxt=Number(v.fee).toLocaleString()+'円'; return call('me',{token:TOKEN,lite:true}); }).then(function(me){
     D=me; BUSY=false; CX=null;
@@ -1225,15 +1350,15 @@ function cxSheet(){
   if(CX.today){
     h+='<div class="fee">当日のキャンセルなので、<b>ジム使用料 '+FEE_TXT+'</b>がかかります。<br>回数は減りません。<br>お支払いの方法は、公式LINEでご連絡します。</div>';
     h+='<p class="muted" style="margin:0 0 10px">急な病気やけがなど、やむを得ないときは、キャンセルせずに公式LINEでご相談ください。</p>';
-  } else h+='<p class="muted" style="margin:0 0 10px">前日の23:59までなので、料金はかかりません。<br>回数も減りません。</p>';
+  } else h+='<p class="muted" style="margin:0 0 10px">'+'ご予約の'+LOCK_H+'時間前までなので、料金はかかりません。<br>回数も減りません。'+(CX.b.gymTentative?'<br>まだ仮予約なので、キャンセルすると枠はすぐ空きます。':'')+'</p>';
   if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
-  h+='<button type="button" class="btn up'+(CX.today?' red':'')+'" onclick="doCancel()" '+(BUSY?'disabled':'')+'>'+(BUSY?'キャンセルしています…':(CX.today?FEE_TXT+'がかかることを確認して、キャンセルする':'キャンセルする'))+'</button>';
+  h+='<button type="button" class="btn up'+(CX.today?' red':'')+'" onclick="doCancel()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>キャンセルしています…':(CX.today?FEE_TXT+'がかかることを確認して、キャンセルする':'キャンセルする'))+'</button>';
   h+='<button type="button" class="ghost" style="margin-top:8px" onclick="closeCX()">もどる</button></div>';
   return h;
 }
 /* 変更：今の予約はそのまま、いつもの画面で新しい日時を選ぶ → 確認 → 変更 */
 function startCH(id){
-  var b=bkOf(id); if(!b||BUSY) return;
+  var b=bkOf(id); if(!b||BUSY) return; if(bkLock(b)){ ERR=lockText(b); render(); return; }
   CX=null; CHC=false; CH={id:id, b:b}; CHGY=null; CHERR=''; BKIND='パーソナル'; BGYM=b.gymId||''; BDAY=''; PICK=null; ERR=''; MSG=''; render(); window.scrollTo(0,0);
   if(!TOKEN){ CHERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   within(call('rescheduleSlots',{token:TOKEN, bookingId:id}), 60000, 'rescheduleSlots').then(function(v){   // v16.17：今の予約を外した空き（30分ずらす・最後の1回でも選べる）
@@ -1247,35 +1372,39 @@ function doChange(){
   if(BUSY||!CH||!PICK)return;
   if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   var g=curGym(); if(!g){ ERR='ジムを選んでください。'; render(); return; }
-  var label=PICK.day+' '+PICK.time+' '+g.name;
-  BUSY=true; ERR=''; MSG=''; render();
-  call('reschedule',{token:TOKEN, bookingId:CH.id, ms:PICK.ms, gym:g.id}).then(function(){
-    return Promise.all([call('me',{token:TOKEN,lite:true}), call('slots',{token:TOKEN}).catch(function(){return null;})]);
-  }).then(function(arr){
-    D=arr[0]||D; if(arr[1]){ GY=gymOf(arr[1]); if(arr[1].slots) D.slots=arr[1].slots; } else { GY=null; D.slots=null; }
-    BUSY=false; CH=null; CHC=false; CHGY=null; PICK=null; BDAY='';
-    MSG='予約を変更しました（仮予約）。\n'+label+'\nジムの空きを確認して、確定したら公式LINEでお知らせします。'; render(); window.scrollTo(0,0);
-  }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
+  var snap=snapBook(g), oldB=CH.b;
+  BUSY=true; BUSY_TXT='変更しています…'; ERR=''; MSG=''; render();
+  callSend('reschedule',{token:TOKEN, bookingId:CH.id, ms:PICK.ms, gym:g.id}).then(function(r){
+    var tent=!(r&&r.tentative===false);
+    var rows=rowsOf(snap,tent?'変更後の日時（仮予約）':'変更後の日時');
+    rows.push(['変更前の日時',(oldB.label||'')+(oldB.gym?'　'+oldB.gym:''),'','old']);
+    DONE={title:tent?'変更を受け付けました（仮予約）':'変更を受け付けました', tent:tent, lead:'ジムの空きを確認して、確定したら公式LINEでお知らせします。', rows:rows};
+    BUSY=false; CH=null; CHC=false; CHGY=null; PICK=null; BDAY=''; render(); window.scrollTo(0,0); refreshAfter();
+  }).catch(function(e){
+    BUSY=false; ERR=(e&&e.message)||NET_ERR;
+    if(e&&e.timeout){ CH=null; CHC=false; CHGY=null; PICK=null; refreshAfter(); }
+    render();
+  });
 }
 function chSheet(){
   var b=CH.b, g=curGym();
   var h='<div class="shade" onclick="closeCHC()"></div><div class="sheet" role="dialog" aria-label="変更"><div class="grip"></div>';
   h+='<h3 style="margin:6px 0 0">この日時に変更しますか？</h3><div class="what"><span class="muted">今の予約</span><br><s>'+esc(b.label)+(b.gym?' '+esc(b.gym):'')+'</s><br><span class="muted">新しい予約</span><br><b>'+esc(PICK.day+' '+PICK.time)+(g?' '+esc(g.name):'')+'</b></div>';
-  h+='<p class="muted" style="margin:0 0 10px">前日までの変更なので、料金はかかりません。<br>新しい予約は、ジムの空きを確認するまで「仮予約」です。</p>';
+  h+='<p class="muted" style="margin:0 0 10px">ご予約の'+LOCK_H+'時間前までの変更なので、料金はかかりません。<br>新しい予約は、ジムの空きを確認するまで「仮予約」です。</p>';
   if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
-  h+='<button type="button" class="btn up" onclick="doChange()" '+(BUSY?'disabled':'')+'>'+(BUSY?'変更しています…':'変更する')+'</button>';
+  h+='<button type="button" class="btn up" onclick="doChange()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>変更しています…':'変更する')+'</button>';
   h+='<button type="button" class="ghost" style="margin-top:8px" onclick="closeCHC()">もどる</button></div>';
   return h;
 }
 /* v16.18：ジム予約の対象でない人（b.rsOn が無い人）は、今までとまったく同じ表示（v16.15 のまま） */
 function bkRowOld(b){
-  return '<div class="bookrow"><div><b>'+esc(b.label)+'</b>'+(b.gymTentative?'<span class="tag">仮予約</span>':'')+'<div class="muted">'+esc(b.kind||b.plan||'')+(b.gym?'・'+esc(b.gym):'')+'</div></div>'+(b.cancelable?'<button type="button" class="ghost" style="width:auto;padding:6px 10px" onclick="cancelOld(\''+esc(b.id)+'\')">キャンセル</button>':'')+'</div>';
+  return '<div class="bookrow"><div><b>'+esc(b.label)+'</b>'+(b.gymTentative?'<span class="tag">仮予約</span>':'')+'<div class="muted">'+esc(b.kind||b.plan||'')+(b.gym?'・'+esc(b.gym):'')+'</div></div>'+((b.cancelable&&!bkLock(b))?'<button type="button" class="ghost" style="width:auto;padding:6px 10px" onclick="cancelOld(\''+esc(b.id)+'\')">キャンセル</button>':'')+'</div>'+(bkLock(b)?lockBox(b):'');
 }
 function cancelOld(id){
   if(BUSY)return;
   if(!TOKEN){ ERR='更新中です。少し待ってからもう一度押してください。'; render(); return; }
   if(!confirm('この予約をキャンセルしますか？')) return;
-  BUSY=true; ERR=''; MSG=''; render();
+  BUSY=true; BUSY_TXT='キャンセルしています…'; ERR=''; MSG=''; render();
   call('cancel',{token:TOKEN, bookingId:id}).then(function(){ return call('me',{token:TOKEN,lite:true}); }).then(function(me){
     D=me; BUSY=false; MSG='キャンセルしました。'; GY=null; render(); loadSlots();
   }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
@@ -1287,7 +1416,9 @@ function bkRow(b){
   else if(b.gymTentative) tag='<span class="tag">仮予約</span>';
   var h='<div class="bk2"><b>'+esc(b.label)+'</b>'+tag+(b.today?'<span class="tag today">今日</span>':'')+'<div class="muted">'+esc(b.kind||b.plan||'')+(b.gym?'・'+esc(b.gym):'')+'</div>';
   var zoom=(b.kind==='Zoom面談');
-  if(b.cancelable){
+  if(bkLock(b)){
+    h+=lockBox(b);   // 24時間を切った：ボタンは出さず、理由と相談先を出す
+  } else if(b.cancelable){
     h+='<div class="acts">'+(b.hasGym&&!zoom?'<button type="button" class="chg" onclick="startCH(\''+esc(b.id)+'\')">変更する</button>':'')+'<button type="button" class="cxl" onclick="cancelB(\''+esc(b.id)+'\')">キャンセル</button></div>';
   } else if(b.today&&!zoom&&b.hasGym){   // v16.17：当日キャンセルはジム予約の人だけ（お知らせを送って対象に入った人）
     h+='<div class="acts"><button type="button" disabled>変更は前日まで</button><button type="button" class="cxl" onclick="cancelB(\''+esc(b.id)+'\',1)">当日キャンセル</button></div><div class="muted" style="margin-top:6px">時間を変えたいときは、公式LINEでご相談ください。</div>';
@@ -1298,9 +1429,10 @@ function bkRow(b){
   return h+'</div>';
 }
 function ruleCard(){
-  return '<div class="card rule"><h2>キャンセル・変更のきまり</h2><ul><li><b>前日の23:59まで</b>：マイページから<b>無料</b>でキャンセル・変更できます</li><li><b>当日のキャンセル</b>：ジム使用料'+FEE_TXT+'をお支払いいただきます（回数は減りません）。当日の変更はできません</li><li><b>ご連絡のないお休み</b>：1回分を使ったものとします</li><li>急な病気やけがなど、やむを得ないときは公式LINEでご相談ください</li></ul></div>';
+  return '<div class="card rule"><h2>キャンセル・変更のきまり</h2><ul><li><b>ご予約の'+LOCK_H+'時間前まで</b>：マイページから<b>無料</b>でキャンセル・変更できます（「仮予約」のあいだも同じです）</li><li><b>'+LOCK_H+'時間を切ったあと</b>：マイページからは変更・キャンセルできません。公式LINEのトークで'+STAFF+'に直接ご相談ください</li><li><b>当日のキャンセル</b>：ジム使用料'+FEE_TXT+'をお支払いいただきます（回数は減りません）</li><li><b>ご連絡のないお休み</b>：1回分を使ったものとします</li><li>急な病気やけがなど、やむを得ないときは公式LINEでご相談ください</li></ul></div>';
 }
 function viewBook(){
+  if(DONE) return doneView();
   var z=D.zoom||{}, nx=nextBook(), ks=kinds();
   if(!BKIND||ks.indexOf(BKIND)<0) BKIND=ks[0]||'';
   var h='<div class="stat">';
@@ -1312,7 +1444,7 @@ function viewBook(){
     h+='<div class="card"><h2>入っている予約</h2>';
     var rsOn=D.upcoming.some(function(b){return b.rsOn;});   // v16.18：ジム予約の対象の人だけ、新しい表示
     D.upcoming.forEach(function(b){ h+=bkRow(b); });
-    if(rsOn) h+='<div class="muted" style="margin-top:6px">「仮予約」は、ジムの空きを確認中です。ジムが取れたら「ジム手配済」に変わり、公式LINEでお知らせします。</div>';
+    if(rsOn) h+='<div class="muted" style="margin-top:6px">「仮予約」は、ジムの空きを確認中です。ジムが取れたら「ジム手配済」に変わり、公式LINEでお知らせします。仮予約のあいだも、ご予約の'+LOCK_H+'時間前までなら変更・キャンセルできます。</div>';
     h+='</div>';
     if(rsOn) h+=ruleCard();
   }
@@ -1323,9 +1455,9 @@ function viewBook(){
   if(!ks.length){ h+='<div class="muted">いま予約できるプランがありません。公式LINEでご相談ください。</div></div>'; return h; }
   if(ks.length>1&&!CH){ h+='<div class="kind">'; ks.forEach(function(k){ h+='<button type="button" class="'+(BKIND===k?'on':'')+'" onclick="selKind(\''+k+'\')">'+esc(k)+'</button>'; }); h+='</div>'; }
   if(CH&&CHERR){ h+='<div class="err">'+esc(CHERR)+'</div><button type="button" class="ghost" style="margin-top:8px" onclick="startCH(CH.id)">もう一度読み込む</button></div>'; return h; }
-  if(CH&&CHGY===null){ h+='<div class="muted"><span class="spin"></span>変更できる空き時間を読み込んでいます…</div></div>'; return h; }
+  if(CH&&CHGY===null){ h+=W('空いている日時を確認しています…')+'</div>'; return h; }
   if(!CH && SLERR && (GY===null || D.slots==null)){ h+='<div class="muted">空きを読み込めませんでした。</div><button type="button" class="ghost" style="margin-top:8px" onclick="retrySlots()">もう一度読み込む</button></div>'; return h; }
-  if(!CH && BKIND==='パーソナル' && GY===null){ setTimeout(loadSlots,0); h+='<div class="muted"><span class="spin"></span>空き時間を読み込んでいます…（初回は数秒かかります）</div></div>'; return h; }
+  if(!CH && BKIND==='パーソナル' && GY===null){ setTimeout(loadSlots,0); h+=W('空いている日時を確認しています…（初回は数秒かかります）')+'</div>'; return h; }
   if(gymMode()){
     h+='<div class="step">① ジムを選ぶ</div><div class="gyms">';
     G0().forEach(function(g){ var gu=gymUrl(g);   // v16.19：ボタンの外にリンク（押してもジムは切り替わらない・別のタブで開く）
@@ -1339,14 +1471,15 @@ function viewBook(){
   }
   var SL=slotsOf(), days=dayKeys(SL);
   if(!BDAY||days.indexOf(BDAY)<0) BDAY=days[0]||'';
-  if(!days.length){ h+='<div class="muted">'+(PENDING.s||D.slots==null?'空き時間を読み込んでいます…':'今予約できる枠がありません。ご希望の日時がないときは、公式LINEでご相談ください。')+'</div></div>'; return h; }
+  if(!days.length){ h+='<div class="muted">'+(PENDING.s||D.slots==null?'<span class="spin"></span>空いている日時を確認しています…':'今予約できる枠がありません。ご希望の日時がないときは、公式LINEでご相談ください。')+'</div></div>'; return h; }
   h+='<div class="days">';
   days.forEach(function(d){ h+='<button type="button" class="'+(BDAY===d?'on':'')+'" onclick="selDay(\''+String(d).replace(/'/g,'')+'\')">'+dayChip(d)+'</button>'; });
   h+='</div><div class="times">';
   timesOf(BDAY).forEach(function(s){ h+='<button type="button" class="'+(PICK&&String(PICK.ms)===String(s.ms)?'on':'')+'" onclick="selT(\''+s.ms+'\')">'+esc(s.time)+'</button>'; });
   h+='</div>';
   if(PICK&&CH){ var cg2=curGym(); if(cg2) h+='<button type="button" class="btn up" onclick="openCHC()" '+(BUSY?'disabled':'')+'>'+esc(PICK.day)+' '+esc(PICK.time)+' '+esc(cg2.name)+' に変更する</button>'; }   // v16.16
-  else if(PICK){ var pg=curGym(); h+='<button type="button" class="btn up" onclick="doBook()" '+(BUSY?'disabled':'')+'>'+esc(PICK.day)+' '+esc(PICK.time)+(pg?' '+esc(pg.name):'')+' で'+(pg?'仮予約':'予約')+'する</button>'; }
+  else if(PICK){ var pg=curGym(); h+='<button type="button" class="btn up" onclick="openBC()" '+(BUSY?'disabled':'')+'>'+esc(PICK.day)+' '+esc(PICK.time)+(pg?' '+esc(pg.name):'')+' の内容を確認する</button>'; }
+  if(BKC&&PICK&&!CH) h+=bcSheet();
   h+='</div>';
   return h;
 }
@@ -1385,8 +1518,8 @@ function tsSheet(){
   h+='<button type="button" class="tog" '+(eat?'':'disabled')+' onclick="tsSet(\'keto\')">ケトにする<span class="sw'+(TS.keto==='ok'?' on':'')+'"></span></button>';
   if(TS.warn) h+='<div class="err">'+esc(TS.warn)+'<br>このままでよければ、もう一度「この予定にする」を押してください。</div>';   // r2
   if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
-  h+='<button type="button" class="btn up" onclick="saveTS(false)" '+(BUSY||!TS.s?'disabled':'')+'>'+(BUSY?'保存しています…':'この予定にする')+'</button>';
-  h+='<button type="button" class="del" onclick="saveTS(true)" '+(BUSY?'disabled':'')+'>この枠の予定を消す</button></div>';
+  h+='<button type="button" class="btn up" onclick="saveTS(false)" '+(BUSY||!TS.s?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>保存しています…':'この予定にする')+'</button>';
+  h+='<button type="button" class="del" onclick="saveTS(true)" '+(BUSY?'disabled':'')+'>'+(BUSY?'処理しています…':'この枠の予定を消す')+'</button></div>';
   return h;
 }
 function saveTS(clear){
@@ -1418,7 +1551,7 @@ function fsSheet(){
   var h='<div class="shade" onclick="closeFast()"></div><div class="sheet" role="dialog" aria-label="今日のファスティング">';
   h+='<div class="grip"></div><div class="row"><h3>今日のファスティング</h3><button type="button" class="ghost" style="width:auto;border:0;background:transparent;padding:4px 0" onclick="closeFast()">閉じる</button></div>';
   h+='<p class="muted" style="margin:6px 0 4px">ファスティングの予定だった枠だけ出ています。ボタンを押すだけで大丈夫です。</p>';
-  if(!FS){ h+='<p class="muted">'+(ERR?esc(ERR):'読み込み中…')+'</p></div>'; return h; }
+  if(!FS){ h+='<p class="muted">'+(ERR?esc(ERR):'<span class="spin"></span>読み込んでいます…')+'</p></div>'; return h; }
   FS.slots.forEach(function(x){
     if(x.fast){
       h+='<div class="fs"><div class="t"><span class="k">'+esc(x.name)+'</span><span class="v">ファスティング</span></div><div class="fsb">';
@@ -1430,7 +1563,7 @@ function fsSheet(){
     }
   });
   if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
-  h+='<button type="button" class="btn up" onclick="saveFast()" '+(BUSY?'disabled':'')+'>'+(BUSY?'記録しています…':'報告する')+'</button>';
+  h+='<button type="button" class="btn up" onclick="saveFast()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>記録しています…':'報告する')+'</button>';
   h+='<p class="muted" style="margin:8px 0 0;text-align:center">食べた日も、教えてもらえたら十分です。</p></div>';
   return h;
 }
@@ -1450,7 +1583,7 @@ function render(){
   var tabs=document.getElementById('tabs');
   var app=document.getElementById('app');
   if(D&&D.name) who.textContent=D.name+' 様';
-  if(!D){ tabs.hidden=true; app.innerHTML='<div class="center muted">'+(ERR?('<div class="err">'+esc(ERR)+'</div>'+(DETAIL?'<div style="font-size:12px;color:#6b655b">'+esc(DETAIL)+'</div>':'')+'<button class="ghost" onclick="boot()">もう一度開く</button>'):'開いています…')+'</div>'; return; }
+  if(!D){ tabs.hidden=true; app.innerHTML='<div class="center muted">'+(ERR?('<div class="err">'+esc(ERR)+'</div>'+(DETAIL?'<div style="font-size:12px;color:#6b655b">'+esc(DETAIL)+'</div>':'')+'<button class="ghost" onclick="boot()">もう一度開く</button>'):'<div class="waitbox"><span class="spin"></span>読み込んでいます…</div><div class="gsk"></div><div class="gsk"></div>')+'</div>'; return; }
   tabs.hidden=false;
   Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){ b.className=b.getAttribute('data-tab')===TAB?'on':''; });
   var html='';
@@ -1461,8 +1594,11 @@ function render(){
   if(STALE_ERR) html='<div class="err">'+esc(OPEN_ERR)+'</div><div style="font-size:12px;color:#6b655b">'+esc(STALE_ERR)+'</div>'+html;
   if(MSG) html='<div class="ok">'+esc(MSG).replace(/\n/g,'<br>')+'</div>'+html;   // r2：返事の改行をそのまま
   if(ERR) html='<div class="err">'+esc(ERR)+'</div>'+html;
+  var note=(ERR?'E:'+ERR:'')+(MSG?'M:'+MSG:'');
   app.innerHTML=html;
   if(TAB==='graph') bindTip();
+  if(note&&note!==LASTN&&!app.querySelector('.sheet')) window.scrollTo(0,0);   // 12/16：エラー・完了のお知らせは上に出るので、ボタンを押した人が見落とさないよう上にもどす
+  LASTN=note; syncBar();
 
 }
 
@@ -1523,15 +1659,16 @@ function within(p, ms, step){
 }
 function loadHistory(){
   if(!TOKEN||PENDING.h||H) return;
-  PENDING.h=true;
+  PENDING.h=true; HERR=false;
   within(call('history',{token:TOKEN}).catch(function(){return null;}), 8000, 'history').then(function(v){
-    PENDING.h=false; H=v||null;
+    PENDING.h=false; H=v||null; HERR=!H;
     if(TAB==='graph') render();
   }, function(){
-    PENDING.h=false;
+    PENDING.h=false; HERR=true;
     if(TAB==='graph') render();
   });
 }
+function retryHist(){ HERR=false; H=null; loadHistory(); render(); }
 function loadSecondary(){
   if(!TOKEN) return;
   loadPlan(); loadMeals();
@@ -1665,6 +1802,7 @@ function boot(){
 document.getElementById('tabs').addEventListener('click',function(ev){
   var b=ev.target.closest('button'); if(!b) return; go(b.getAttribute('data-tab'));
 });
+setInterval(syncBar,400);
 boot();
 </script>
 </body>
