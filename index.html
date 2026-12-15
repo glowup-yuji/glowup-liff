@@ -533,7 +533,7 @@ function tbViewDone(){
   var r=TB.result||{},h='';
   h+='<div class="card" style="text-align:center;padding:22px 14px"><div class="tbcheck">✓</div><div style="font-size:19px;font-weight:700;margin-bottom:6px">'+(r.tentative?'ご予約（仮）を受け付けました':'ご予約を受け付けました')+'</div><div class="muted">ありがとうございます！</div></div>';
   h+='<div class="card"><div class="kv"><div>内容</div><div><b>'+esc(r.kind==='無料体験'?'無料体験トレーニング':'カウンセリングのみ')+'</b>（'+esc(r.len)+'分・無料）</div><div>日時</div><div><b>'+esc(r.when)+'</b></div><div>場所</div><div>'+(r.how==='Zoom'?'Zoom（オンライン）':esc(r.gym)+(r.address?'<br><span class="muted">'+esc(r.address)+'</span>':'')+(r.access?'<br><span class="muted">'+esc(r.access)+'</span>':''))+'</div></div></div>';
-  h+='<div class="card ref" style="font-size:14px">'+(r.tentative?'ジムの空きをGLOW UP.が確認して、確定したら公式LINEでお知らせします。':esc(r.zoomNote||'ZoomのURLは、前日までに公式LINEでお送りします。'))+'<br>変更・キャンセルは、公式LINEでご連絡ください。</div>';
+  h+='<div class="card ref" style="font-size:14px">'+(r.tentative?(r.how==='Zoom'?'内容をGLOW UP.が確認して、確定したら公式LINEでお知らせします。':'ジムの空きをGLOW UP.が確認して、確定したら公式LINEでお知らせします。'):esc(r.zoomNote||'ZoomのURLは、前日までに公式LINEでお送りします。'))+'<br>変更・キャンセルは、公式LINEでご連絡ください。</div>';
   h+='<p class="muted" style="text-align:center">当日お会いできるのを楽しみにしています。</p>';
   return h+tbFooter();
 }
