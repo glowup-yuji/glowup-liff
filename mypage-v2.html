@@ -826,6 +826,15 @@ function saveGoal(){
   }).catch(function(e){ BUSY=false; ERR=e.message||NET_ERR; render(); });
 }
 
+/* 12/16：担当者に電話できるカード（入会済みの人にだけサーバーが番号を返す。番号はこのファイルには書いていない） */
+function staffTelCard(){
+  var s=D&&D.staffContact; if(!s||!s.tel||!s.href) return '';
+  return '<div class="card" id="stafftel"><h2>お急ぎのご連絡</h2>'
+    +'<div class="muted" style="font-size:13px;color:#1d1b18;margin-bottom:8px">場所が分からないときなど、お急ぎのご相談はお電話ください。<br>'+esc(s.name||'')+'に直接つながります。</div>'
+    +'<a class="btn" href="'+esc(s.href)+'" onclick="telTap(this)">電話をかける　'+esc(s.tel)+'</a>'
+    +'<div class="muted" style="margin-top:6px">※ 会員のかただけに表示しています。番号を他のかたに教えないでください。</div></div>';
+}
+function telTap(a){ try{ a.setAttribute('data-busy','1'); a.style.opacity='.6'; var o=a.textContent; a.textContent='電話アプリを開いています…'; setTimeout(function(){ a.textContent=o; a.style.opacity=''; a.removeAttribute('data-busy'); },2500); }catch(e){} }
 function viewKyou(){
   /* 朝のメッセージ「1週間の予定を見る」（plan=1）：見るだけの画面をすぐ出す／土曜の「予定を立てる」（plan=2）：来週の予定を組む画面 */
   var wpv=beta()?wantPlan():0;
@@ -873,6 +882,7 @@ function viewKyou(){
   h+='<a href="'+esc(GUIDES.road)+'" target="_blank" rel="noopener"><em>PDF</em>進め方</a>';
   h+='<a href="'+esc(GUIDES.fastex)+'" target="_blank" rel="noopener"><em>画像</em>FAST例</a>';
   h+='</div></div>';
+  h+=staffTelCard();
   h+='<div class="card">';
   if(!GOAL_OPEN){
     h+='<div class="row goal"><span><b>目標</b>　'+esc(goalLine(g))+'</span><button type="button" class="ghost" style="width:auto;padding:4px 10px" onclick="GOAL_OPEN=true;render()">開く</button></div>';
@@ -1589,7 +1599,7 @@ function render(){
   Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){ b.className=b.getAttribute('data-tab')===TAB?'on':''; });
   var html='';
   if(TAB==='graph') html=viewGraph();
-  else if(TAB==='book') html=viewBook();
+  else if(TAB==='book') html=viewBook()+((DONE||(D&&D.upcoming&&D.upcoming.length))?staffTelCard():'');
   else html=viewKyou();
   if(STALE_NOTE) html='<p class="muted" id="glowup-updating">'+esc(STALE_NOTE)+'</p>'+html;
   if(STALE_ERR) html='<div class="err">'+esc(OPEN_ERR)+'</div><div style="font-size:12px;color:#6b655b">'+esc(STALE_ERR)+'</div>'+html;
