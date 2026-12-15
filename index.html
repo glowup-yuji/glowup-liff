@@ -241,7 +241,18 @@ header .who{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
 .skel.s{height:22px;width:55%}.skel.l{height:120px}
 @keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
 body.stale #app,body.stale #tabsbar{pointer-events:none}
-</style></head><body><div id="topbar"><header>GLOW UP.<div class="who" id="who"></div></header><div id="flash" style="max-width:560px;margin:0 auto;padding:12px 16px 0"></div><div id="tabsbar"></div></div><main id="app"><div class="skel s"></div><div class="skel l"></div><div class="skel"></div><div class="skel"></div></main>
+/* ---- 2026-12-16 動いていることが分かる表示 ---- */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #d9cfb8;border-top-color:#b08d2e;border-radius:50%;margin-right:6px;vertical-align:-2px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+button .spin{border-color:#6b5a1f;border-top-color:#d4af37}.ghost .spin{border-color:#d9cfb8;border-top-color:#b08d2e}
+#busybar{position:fixed;left:0;right:0;top:0;height:3px;z-index:90;display:none;background:linear-gradient(90deg,transparent,#d4af37,transparent) no-repeat;background-size:45% 100%;animation:bb 1.1s linear infinite}
+body.wait #busybar{display:block}
+@keyframes bb{0%{background-position:-60% 0}100%{background-position:160% 0}}
+.waitbox{display:flex;align-items:center;justify-content:center;padding:14px 4px 6px;color:var(--muted);font-size:14px;font-weight:700}
+.lockmsg{background:#fbf3dc;border:1px solid #ecd9a0;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-top:8px;color:#5a4a1a;line-height:1.55}
+.bdone{text-align:center;padding:22px 14px 16px}.bdone .ck{width:52px;height:52px;line-height:52px;border-radius:50%;background:var(--gold);color:#fff;font-size:28px;margin:0 auto 10px}
+.bdone .t{font-size:19px;font-weight:700}
+.notice{background:#fbf3dc;border:1px solid #ecd9a0;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:8px}
+</style></head><body><div id="busybar"></div><div id="topbar"><header>GLOW UP.<div class="who" id="who"></div></header><div id="flash" style="max-width:560px;margin:0 auto;padding:12px 16px 0"></div><div id="tabsbar"></div></div><main id="app"><div class="waitbox"><span class="spin"></span>読み込んでいます…</div><div class="skel s"></div><div class="skel l"></div><div class="skel"></div><div class="skel"></div></main>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
 /* GLOW UP. マイページ（公式LINE / LIFF）  ※予約システム v11 と組み合わせて使います
@@ -325,7 +336,15 @@ var SLOT_LOADING=false;
 function ensureSlots(){if(SLOT_LOADING||!TOKEN)return;SLOT_LOADING=true;
   call('slots',{token:TOKEN}).then(function(r){SLOT_LOADING=false;if(!D)return;D.slots=r.slots||[];if(D.zoom&&D.zoom.slots===null)D.zoom.slots=r.zoomSlots||[];if(tab==='予約')render();},function(e){SLOT_LOADING=false;if(!D)return;D.slots=[];if(D.zoom&&D.zoom.slots===null)D.zoom.slots=[];if(tab==='予約')render();});}
 function fail(e){document.getElementById('app').innerHTML='<div class="card err">'+esc(e.message||e)+'</div>';}
-function go(t){tab=t;render();}
+var STAFF='山本', LOCK_H=24, BKBUSY=false, BDONE=null;   // 12/16：お客様に見せる担当者の本名／マイページから変更・キャンセルできるのは開始の何時間前まで（サーバーと同じ）
+function closeOrBack(){
+  try{ if(window.liff&&liff.isInClient&&liff.isInClient()){ liff.closeWindow(); return; } }catch(e){}
+  try{ window.close(); }catch(e2){}
+  BDONE=null; go('予約'); window.scrollTo(0,0);
+}
+function hm(ms){ var n=Number(ms); if(!(n>1e11)) return ''; var d=new Date(n+9*3600000); return ('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2); }
+setInterval(function(){ try{ document.body.classList.toggle('wait', !!(BKBUSY||SLOT_LOADING||histLoading||(typeof TB!=='undefined'&&TB&&(TB.loading||TB.busy)))); }catch(e){} },400);
+function go(t){BDONE=null;tab=t;render();}
 function tabs(){
   var my=isMy(tab);
   var h='<div class="tabs main"><button class="'+(tab==='予約'?'on':'')+'" onclick="go(\'予約\')">予約</button><button class="'+(my?'on':'')+'" onclick="go(\'きょう\')">マイページ</button></div>';
@@ -351,6 +370,7 @@ function render(){
   document.getElementById('app').innerHTML=h;
 }
 function viewBook(){
+  if(BDONE) return viewBookDone();
   var h='<h2>ご契約中のプラン</h2>';
   if(!D.contracts.length) h+='<div class="card muted">ご契約中のプランはありません。</div>';
   D.contracts.forEach(function(k){
@@ -363,7 +383,7 @@ function viewBook(){
   h+='<h2>ご予約</h2>';
   if(!D.upcoming.length) h+='<div class="card muted">今のご予約はありません。</div>';
   D.upcoming.forEach(function(b){
-    h+='<div class="card row"><div>'+(b.kind==='Zoom面談'?'<span class="tag zoom">Zoom面談</span><br>':'')+'<b>'+esc(b.label)+'</b><div class="muted">'+esc(b.plan)+'</div></div>'+(b.cancelable?'<button class="ghost" onclick="cancelB(\''+b.id+'\',this)">キャンセル</button>':'<span class="muted">前日を過ぎています</span>')+'</div>';
+    h+='<div class="card"><div class="row"><div>'+(b.kind==='Zoom面談'?'<span class="tag zoom">Zoom面談</span><br>':'')+'<b>'+esc(b.label)+'</b><div class="muted">'+esc(b.plan)+'</div></div>'+(b.cancelable?'<button class="ghost" onclick="cancelB(\''+b.id+'\',this)">キャンセル</button>':'<span class="muted">'+(b.lock24?'ご相談ください':'前日を過ぎています')+'</span>')+'</div>'+(b.lock24?'<div class="lockmsg">'+esc(b.lockMsg||('ご予約の'+LOCK_H+'時間前を過ぎているため、マイページからの変更・キャンセルはできません。お手数ですが、公式LINEのトークで'+STAFF+'に直接ご相談ください。'))+'</div><button class="ghost" style="width:100%;margin-top:8px" onclick="closeOrBack()">公式LINEのトークにもどる</button>':'')+'</div>';
   });
   h+='<h2>予約する</h2><div class="card">';
   var z=D.zoom||{eligible:false},kinds=[];
@@ -375,7 +395,7 @@ function viewBook(){
   var SL=bkind==='Zoom面談'?(z.slots||[]):(D.slots||[]), LEN=bkind==='Zoom面談'?z.len:D.len;
   if(bkind==='Zoom面談'){h+='<div class="zbox"><span class="tag zoom">Zoom面談</span>'+zoomLine(z)+'<div class="muted">1回'+z.len+'分・オンライン'+(z.next?'　次回：'+esc(z.next):'')+'</div><div class="muted">'+esc(z.note)+'</div></div>';}
   if(pend&&kinds.length){
-    h+='<div class="skel"></div><div class="muted">空いている時間を読み込んでいます…</div>';
+    h+='<div class="waitbox"><span class="spin"></span>空いている日時を確認しています…</div><div class="skel"></div><div class="skel"></div>';
   }else if(D.pendingApply&&!kinds.length){
     h+='<p>お申し込みを受け付けました。内容を確認して、こちらから受付確定のご連絡をします。確定までもうしばらくお待ちください。</p><p class="muted" style="margin:0">そのあいだに、「マイページ」の「きょう」や「目標」タブを使っておくこともできます。</p>';
   }else if(!kinds.length){
@@ -390,14 +410,14 @@ function viewBook(){
     h+='</div><div class="times">';
     SL.filter(function(s){return s.day===day;}).forEach(function(s){h+='<button class="'+(pick&&pick.ms===s.ms?'on':'')+'" onclick="selT('+s.ms+')">'+s.time+'</button>';});
     h+='</div>';
-    if(pick){h+='<div class="confirm"><p><b>'+esc(pick.day)+' '+pick.time+'</b>（'+LEN+'分）'+(bkind==='Zoom面談'?'の<b>Zoom面談</b>':'')+'で予約しますか？</p><button class="pri" id="go" onclick="book()">この日時で予約する</button></div>';}
+    if(pick){h+='<div class="confirm"><h2 style="margin-top:0">ご予約内容の確認</h2><p><b>'+esc(pick.day)+' '+pick.time+'</b>（'+LEN+'分）'+(bkind==='Zoom面談'?'の<b>Zoom面談</b>':'')+'で予約しますか？</p><button class="pri" id="go" onclick="book()">この日時で予約する</button></div>';}
     h+='<div id="msg"></div>';
   }
   h+='</div>';
   if(D.past.length){h+='<h2>これまで</h2>';D.past.forEach(function(b){h+='<div class="card row"><span>'+esc(b.label)+'</span><span class="muted">'+esc(b.state==='予約済'?'完了':b.state)+'</span></div>';});}
   h+='<h2>プランのお申し込み</h2><div class="card"><p class="muted" style="margin-top:0">継続プランへの切り替えや、新しいプランのお申し込みはこちらから。</p><button class="ghost" style="width:100%" onclick="openApply()">プランを申し込む</button></div>';
   h+=gymListHtml();
-  if(D.canBook){h+='<div class="note">キャンセルは前日までこの画面からできます。当日のキャンセルは1回分の消化になります。<br>日時を変えたいときは、キャンセルしてから取り直してください。</div>';}
+  if(D.canBook){h+='<div class="note">キャンセルは、ご予約の24時間前までこの画面からできます（仮予約のときも同じです）。24時間を切ったあとは、公式LINEのトークで山本にご相談ください。<br>日時を変えたいときは、キャンセルしてから取り直してください。</div>';}
   else{h+='<div class="note">詳しい場所は公式LINEでご案内します。</div>';}
   return h;
 }
@@ -448,6 +468,7 @@ function tbSelDay(d){ TB.day=d; TB.pick=null; render(); }
 function tbSelT(ms){ var L=TB.slots[tbKey()]||[]; TB.pick=L.filter(function(s){return String(s.ms)===String(ms);})[0]||null; render(); }
 function tbCollect(){ ['name','tel','note'].forEach(function(k){ var el=document.getElementById('tb_'+k); if(el)TB.f[k]=el.value; }); }
 function tbSubmit(el){
+  if(TB.busy)return;
   tbCollect(); var f=TB.f;
   if(!String(f.name||'').trim()){ TB.err='お名前を入れてください。'; render(); return; }
   if(String(f.tel||'').replace(/[^0-9０-９]/g,'').length<10){ TB.err='電話番号を正しく入れてください（例：090-1234-5678）。'; render(); return; }
@@ -472,7 +493,7 @@ function tbSteps(n){
 function viewTrial(){
   var h='<h1>無料体験・カウンセリングのご予約</h1>';
   if(TB.infoErr) return h+'<div class="card err">'+esc(TB.infoErr)+'</div>';
-  if(!TB.info){ tbLoadInfo(); return h+'<div class="skel"></div><div class="skel"></div><div class="muted">読み込んでいます…</div>'; }
+  if(!TB.info){ tbLoadInfo(); return h+'<div class="waitbox"><span class="spin"></span>読み込んでいます…</div><div class="skel"></div><div class="skel"></div>'; }
   if(TB.step==='done') return h+tbViewDone();
   if(TB.info.existing){
     var x=TB.info.existing;
@@ -503,7 +524,7 @@ function viewTrial(){
     h+=tbBack('where')+tbSteps(3)+err;
     h+='<div class="card"><div class="row"><b>'+esc(tbKindLabel())+'</b><span class="tag">'+tbLenNow()+'分</span></div><div class="muted">'+esc(tbWhereLabel())+'</div></div>';
     var L=TB.slots[tbKey()];
-    if(!L){ tbLoadSlots(); return h+'<div class="skel"></div><div class="muted">空いている時間を読み込んでいます…（初回は数秒かかります）</div>'; }
+    if(!L){ tbLoadSlots(); return h+'<div class="waitbox"><span class="spin"></span>空いている日時を確認しています…（初回は数秒かかります）</div><div class="skel"></div><div class="skel"></div>'; }
     if(!L.length) return h+'<div class="card muted">今予約できる枠がありません。ご希望の日時があれば、公式LINEでご相談ください。</div>';
     var days=[]; L.forEach(function(s){ if(days.indexOf(s.day)<0)days.push(s.day); });
     if(!TB.day||days.indexOf(TB.day)<0)TB.day=days[0];
@@ -518,13 +539,13 @@ function viewTrial(){
   if(TB.step==='form'){
     var f=TB.f;
     h+=tbBack('slots')+tbSteps(4)+err;
-    h+='<div class="card"><div class="kv"><div>内容</div><div><b>'+esc(tbKindLabel())+'</b>（'+tbLenNow()+'分・無料）</div><div>場所</div><div>'+esc(tbWhereLabel())+'</div><div>日時</div><div><b>'+esc(TB.pick.day)+' '+TB.pick.time+'</b>から</div></div></div>';
+    h+='<h2 style="margin-top:0">ご予約内容の確認</h2><div class="card"><div class="kv"><div>内容</div><div><b>'+esc(tbKindLabel())+'</b>（'+tbLenNow()+'分・無料）</div><div>場所</div><div>'+esc(tbWhereLabel())+'</div><div>日時</div><div><b>'+esc(TB.pick.day)+' '+TB.pick.time+'</b>から</div></div></div>';
     h+='<h2>お客様の情報</h2><div class="card">';
     h+='<label>お名前<span class="req">必須</span></label><input id="tb_name" autocomplete="name" placeholder="山田 太郎" value="'+esc(f.name||'')+'">';
     h+='<label>電話番号<span class="req">必須</span></label><input id="tb_tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="090-1234-5678" value="'+esc(f.tel||'')+'">';
     h+='<label>体のお悩み・ご要望（任意）</label><textarea id="tb_note" rows="3" placeholder="例：お腹まわりを引き締めたい、腰痛がある など">'+esc(f.note||'')+'</textarea>';
     h+='</div><p class="muted" style="font-size:12.5px">ご予約の確認やご連絡は、この公式LINEでお送りします。</p>';
-    h+='<button class="pri" '+(TB.busy?'disabled':'')+' onclick="tbSubmit(this)">'+(TB.busy?'送信しています…':'この内容で予約する')+'</button>';
+    h+='<button class="pri" '+(TB.busy?'disabled':'')+' onclick="tbSubmit(this)">'+(TB.busy?'<span class="spin"></span>送信しています…':'この内容で予約する')+'</button>';
     return h;
   }
   return h;
@@ -535,6 +556,7 @@ function tbViewDone(){
   h+='<div class="card"><div class="kv"><div>内容</div><div><b>'+esc(r.kind==='無料体験'?'無料体験トレーニング':'カウンセリングのみ')+'</b>（'+esc(r.len)+'分・無料）</div><div>日時</div><div><b>'+esc(r.when)+'</b></div><div>場所</div><div>'+(r.how==='Zoom'?'Zoom（オンライン）':esc(r.gym)+(r.address?'<br><span class="muted">'+esc(r.address)+'</span>':'')+(r.access?'<br><span class="muted">'+esc(r.access)+'</span>':''))+'</div></div></div>';
   h+='<div class="card ref" style="font-size:14px">'+(r.tentative?(r.how==='Zoom'?'内容をGLOW UP.が確認して、確定したら公式LINEでお知らせします。':'ジムの空きをGLOW UP.が確認して、確定したら公式LINEでお知らせします。'):esc(r.zoomNote||'ZoomのURLは、前日までに公式LINEでお送りします。'))+'<br>変更・キャンセルは、公式LINEでご連絡ください。</div>';
   h+='<p class="muted" style="text-align:center">当日お会いできるのを楽しみにしています。</p>';
+  h+='<div style="margin-top:8px"><button class="pri" onclick="closeOrBack()">公式LINEにもどる</button></div>';
   return h+tbFooter();
 }
 function tbFooter(){ return '<div style="margin-top:18px"><button class="ghost" style="width:100%" onclick="tbClose()">入会のお申し込みはこちら</button></div>'; }
@@ -660,11 +682,12 @@ function viewEnrollConfirm(){
 }
 function eBack(){ES.step='form';render();window.scrollTo(0,0);}
 function eSubmit(el){
+  if(el.disabled)return;
   collect();var f=ES.f,p=ePlan();
   if(p&&p.monitor&&!f.agreeMonitor)return eErr('モニター価格でのお申し込みには、モニターのご協力への同意が必要です。チェックを入れてください。');
   if(!f.agreeTerms)return eErr('利用規約を読んで、同意のチェックを入れてください。');
   if(!f.agreeContract)return eErr('申込内容確認書の内容を確認して、チェックを入れてください。');
-  el.disabled=true;el.textContent='送信しています…';
+  el.disabled=true;el.innerHTML='<span class="spin"></span>送信しています…';
   var payload={plan:f.plan,name:f.name||'',tel:f.tel||'',email:f.email||'',goal:f.goal||'',health:f.health||'',note:f.note||'',cond:f.cond||'',
     agreeTerms:!!f.agreeTerms,agreeContract:!!f.agreeContract,agreeMonitor:!!f.agreeMonitor,price:p?p.price:'',
     pay:(p&&p.split)?(f.pay||'lump'):'lump',age:f.age||'',guardianName:f.age==='minor'?(f.guardianName||''):'',agreeGuardian:f.age==='minor'&&!!f.agreeGuardian};
@@ -683,7 +706,7 @@ function viewEnrollDone(){
   h+='<li>'+esc(r.doneNote)+'</li><li>'+esc(r.payNote)+'</li>';
   h+='<li>それまでに「目標」タブで、なりたい姿を書いておいてもらえると、カウンセリングがスムーズです。</li></ol></div>';
   if(r.payUrl)h+='<a class="pri linkbtn" href="'+esc(r.payUrl)+'" target="_blank">お支払いへ進む</a>';
-  h+='<div style="margin-top:12px"><button class="pri" onclick="toGoal()">目標を書いておく</button></div>';
+  h+='<div style="margin-top:12px"><button class="pri" onclick="toGoal()">目標を書いておく</button></div><div style="margin-top:8px"><button class="ghost" style="width:100%" onclick="closeOrBack()">公式LINEにもどる</button></div>';
   h+='<p class="muted" style="text-align:center;margin-top:14px">次からは、公式LINEの「マイページ」から、この画面を開けます。ご予約は「予約」ボタンからどうぞ。</p>';
   return h;
 }
@@ -777,20 +800,20 @@ function viewMonthly(){
   return h;
 }
 function saveMonthly(){
-  var b=document.getElementById('m_go');b.disabled=true;b.textContent='保存しています…';
+  var b=document.getElementById('m_go');b.disabled=true;b.innerHTML='<span class="spin"></span>保存しています…';
   var f={month:(D.monthly&&D.monthly.month)||'',goal:val('m_g'),action:val('m_a'),reflect:val('m_r')};
   gas().withSuccessHandler(function(r){D.monthly=r.monthly;alertMsg('今月の目標を保存しました。一緒にがんばりましょう！');render();window.scrollTo(0,0);})
   .withFailureHandler(function(e){b.disabled=false;b.textContent='今月の目標を保存する';document.getElementById('m_msg').innerHTML='<p class="err">'+esc(e.message)+'</p>';}).api_saveMonthly(TOKEN,f);
 }
 function saveGoal(){
-  var b=document.getElementById('g_go');b.disabled=true;b.textContent='保存しています…';
+  var b=document.getElementById('g_go');b.disabled=true;b.innerHTML='<span class="spin"></span>保存しています…';
   var f={weight:val('g_w'),fat:val('g_f'),deadline:val('g_d'),vision:val('g_v'),goal3m:val('g_3'),goal1m:val('g_1'),habit:val('g_h'),concern:val('g_c'),memo:val('g_m')};
   gas().withSuccessHandler(function(r){D.goal=r.goal;alertMsg('目標を保存しました。ありがとうございます。');render();window.scrollTo(0,0);})
   .withFailureHandler(function(e){b.disabled=false;b.textContent='目標を保存する';document.getElementById('g_msg').innerHTML='<p class="err">'+esc(e.message)+'</p>';}).api_saveGoal(TOKEN,f);
 }
 function saveWeight(){
   HIST=null;
-  var b=document.getElementById('w_go');b.disabled=true;b.textContent='記録しています…';
+  var b=document.getElementById('w_go');b.disabled=true;b.innerHTML='<span class="spin"></span>記録しています…';
   wDate=val('w_d',wDate);
   var f={date:wDate,weight:val('w_w'),fat:val('w_f'),note:val('w_n')};
   gas().withSuccessHandler(function(r){D.weights=r.weights;alertMsg('記録しました。ありがとうございます。');render();window.scrollTo(0,0);})
@@ -799,14 +822,32 @@ function saveWeight(){
 function selDay(d){day=d;pick=null;render();}
 function selT(ms){var SL=bkind==='Zoom面談'?((D.zoom&&D.zoom.slots)||[]):D.slots;pick=SL.filter(function(s){return s.ms===ms;})[0];render();}
 function selKind(k){bkind=k;day=null;pick=null;render();}
-function book(){var b=document.getElementById('go');b.disabled=true;b.textContent='予約しています…';
-  gas().withSuccessHandler(function(r){pick=null;alertMsg(r.kind==='Zoom面談'?'Zoom面談のご予約ありがとうございます！'+r.when+' にお話ししましょう。'+(r.note?' '+r.note:''):'ご予約ありがとうございます！'+r.when+' でお待ちしています。');load();})
-  .withFailureHandler(function(e){b.disabled=false;b.textContent='この日時で予約する';document.getElementById('msg').innerHTML='<p class="err">'+esc(e.message)+'</p>';}).api_book(TOKEN,pick.ms,bkind);}
+function book(){
+  if(BKBUSY||!pick)return; BKBUSY=true;
+  var b=document.getElementById('go');b.disabled=true;b.innerHTML='<span class="spin"></span>送信しています…';
+  var z=D.zoom||{}, zm=(bkind==='Zoom面談'), snap={zm:zm,day:pick.day,time:pick.time,ms:pick.ms,len:(zm?z.len:D.len)};
+  gas().withSuccessHandler(function(r){
+    BKBUSY=false; pick=null;
+    var tent=!!(r&&r.tentative), end=snap.len?hm(Number(snap.ms)+Number(snap.len)*60000):'';
+    BDONE={title:tent?'仮予約を受け付けました':'ご予約を受け付けました', tent:tent, zm:zm,
+      menu:(zm?'Zoom面談':'パーソナルトレーニング')+(snap.len?'（'+snap.len+'分）':''), how:zm?'Zoom（オンライン）':'対面', note:(zm&&r&&r.note)?r.note:'', when:snap.day+' '+snap.time+'〜'+end};
+    render(); window.scrollTo(0,0);
+    gas().withSuccessHandler(function(d){saveCache(d);D=d;D.slots=null;if(!BDONE)render();}).withFailureHandler(function(){D.slots=null;}).api_me(TOKEN,true);
+  }).withFailureHandler(function(e){BKBUSY=false;b.disabled=false;b.textContent='この日時で予約する';var m=document.getElementById('msg');if(m)m.innerHTML='<p class="err">'+esc(e.message)+'</p>';}).api_book(TOKEN,pick.ms,bkind);
+}
+function viewBookDone(){
+  var d=BDONE, h='<div class="card bdone"><div class="ck">✓</div><div class="t">'+esc(d.title)+'</div></div><div class="card">';
+  h+=d.tent?'<div class="notice"><b>まだ予約は確定していません。</b><br>'+STAFF+'が内容を確認して、確定したら公式LINEでお知らせします。</div>':'<div class="notice"><b>受け付けました。</b><br>下の内容に間違いがないか、ご確認ください。</div>';
+  h+='<div class="kv"><div>メニュー</div><div><b>'+esc(d.menu)+'</b></div><div>方法</div><div>'+esc(d.how)+(d.note?'<br><span class="muted">'+esc(d.note)+'</span>':'')+'</div><div>'+(d.tent?'仮予約の日時':'ご予約の日時')+'</div><div><b>'+esc(d.when)+'</b></div></div>';
+  h+='<p class="muted" style="margin:12px 0 0">変更・キャンセルは、ご予約の'+LOCK_H+'時間前まで、この画面の「予約」からできます。それ以降や、ご不明な点は、公式LINEのトークで'+STAFF+'にご相談ください。</p></div>';
+  h+='<button class="pri" onclick="BDONE=null;render();window.scrollTo(0,0)">入っている予約を見る</button><div style="margin-top:8px"><button class="ghost" style="width:100%" onclick="closeOrBack()">公式LINEにもどる</button></div>';
+  return h;
+}
 var armed=null;
 function cancelB(id,el){
   if(armed!==id){armed=id;el.textContent='もう一度押すとキャンセル';el.style.borderColor='#b3261e';el.style.color='#b3261e';
     setTimeout(function(){if(armed===id){armed=null;render();}},5000);return;}
-  armed=null;el.disabled=true;el.textContent='キャンセル中…';
+  armed=null;el.disabled=true;el.innerHTML='<span class="spin"></span>キャンセル中…';
   gas().withSuccessHandler(function(){alertMsg('キャンセルしました。');load();}).withFailureHandler(function(e){alertMsg(e.message,'err');load();}).api_cancel(TOKEN,id);}
 /* ---------- v8 マイページ（きょう・食事・予定・記録） ---------- */
 var MY_TABS=[['きょう','きょう'],['食事','食事'],['体重','体重・体脂肪'],['履歴','履歴'],['予定','予定'],['目標','目標'],['今月','今月の目標']];
@@ -928,7 +969,7 @@ function saveMeal(){
   HIST=null;
   var miss=MEALS3.filter(function(p){return MD[p[0]].s==='yes'&&!hmOf(MD[p[0]]);})[0];
   if(miss){document.getElementById('meal_msg').innerHTML='<p class="err">'+miss[1]+'を食べた時間を選んでください。</p>';return;}
-  var b=document.getElementById('meal_go');b.disabled=true;b.textContent='記録しています…';
+  var b=document.getElementById('meal_go');b.disabled=true;b.innerHTML='<span class="spin"></span>記録しています…';
   var el=document.getElementById('m_note');if(el)MD.note=el.value;
   var f={date:MD.date,note:MD.note,snacks:MD.snacks.map(function(x){return {t:hmOf(x)};}).filter(function(x){return x.t;})};
   MEALS3.forEach(function(p){f[p[0]]={s:MD[p[0]].s,t:MD[p[0]].s==='yes'?hmOf(MD[p[0]]):''};});
@@ -950,7 +991,7 @@ function viewSchedule(){
   return h;
 }
 function saveSchedule(){
-  var S=D.schedule,b=document.getElementById('sc_go');b.disabled=true;b.textContent='保存しています…';
+  var S=D.schedule,b=document.getElementById('sc_go');b.disabled=true;b.innerHTML='<span class="spin"></span>保存しています…';
   var days=[];S.week.concat(S.next).forEach(function(x){var v=SD[x.date];if(!v)return;var el=document.getElementById('sc_'+x.date);if(el)v.text=el.value;var pl={};MEALS3.forEach(function(m){pl[m[0]]={s:v[m[0]].s,w:v[m[0]].w};});days.push({date:x.date,text:v.text,plan:pl});});
   gas().withSuccessHandler(function(r){D.schedule=r.schedule;SD=null;alertMsg('予定を保存しました。');render();window.scrollTo(0,0);})
   .withFailureHandler(function(e){b.disabled=false;b.textContent='予定を保存する';document.getElementById('sc_msg').innerHTML='<p class="err">'+esc(e.message)+'</p>';}).api_saveSchedule(TOKEN,{days:days});
@@ -1037,7 +1078,7 @@ function zoomLine(z){return 'Zoom面談 いま予約できるのは あと<b cla
 function goZoom(){bkind='Zoom面談';day=null;pick=null;go('予約');window.scrollTo(0,0);}
 function saveTodayWeight(){
   HIST=null;
-  var b=document.getElementById('hw_go');b.disabled=true;b.textContent='記録しています…';
+  var b=document.getElementById('hw_go');b.disabled=true;b.innerHTML='<span class="spin"></span>記録しています…';
   var f={date:D.today,weight:val('hw_w'),fat:val('hw_f'),note:(todayW()||{}).note||''};
   gas().withSuccessHandler(function(r){D.weights=r.weights;editTW=false;alertMsg('記録しました。きょうもいい1日に！');render();window.scrollTo(0,0);})
   .withFailureHandler(function(e){b.disabled=false;b.textContent='きょうの体重を記録する';document.getElementById('hw_msg').innerHTML='<p class="err">'+esc(e.message)+'</p>';}).api_saveWeight(TOKEN,f);
@@ -1344,7 +1385,7 @@ function glowupShowSkeleton(){
   if(document.getElementById('glowup-fast-skel')) return;
   var d=document.createElement('div');
   d.id='glowup-fast-skel';
-  d.innerHTML='<style>#glowup-fast-skel{position:fixed;inset:0;z-index:80;background:#faf8f3}#glowup-fast-skel header{background:#0b0a08;color:#d4af37;text-align:center;padding:14px;font-family:Georgia,serif;letter-spacing:.2em;font-size:20px;margin:0}#glowup-fast-skel .b{height:72px;border-radius:14px;background:#e7e1d6;margin:12px 16px}</style><header>GLOW UP.</header><div class="b"></div><div class="b"></div><div class="b"></div>';
+  d.innerHTML='<style>#glowup-fast-skel{position:fixed;inset:0;z-index:80;background:#faf8f3}#glowup-fast-skel header{background:#0b0a08;color:#d4af37;text-align:center;padding:14px;font-family:Georgia,serif;letter-spacing:.2em;font-size:20px;margin:0}#glowup-fast-skel .b{height:72px;border-radius:14px;background:#e7e1d6;margin:12px 16px}</style><header>GLOW UP.</header><p style="text-align:center;color:#6b655b;font-size:14px;font-weight:700;margin:16px 0 4px">読み込んでいます…</p><div class="b"></div><div class="b"></div><div class="b"></div>';
   document.body.appendChild(d);
   glowupClearV2();
 }
