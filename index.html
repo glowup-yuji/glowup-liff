@@ -41,6 +41,7 @@ button{font:inherit;border:0;border-radius:10px;padding:10px 14px;cursor:pointer
 .days button.on,.times button.on{background:var(--gold);color:#fff;border-color:var(--gold)}
 .times{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.times button{background:#fff;border:1px solid var(--line);padding:10px 0}
 .confirm{margin-top:12px}.err{color:#b3261e}.ok{color:#1f7a3f}
+.gymlist .gymrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}.gymlist .gymrow:first-of-type{border-top:0}
 .note{font-size:12.5px;color:var(--muted);margin-top:24px;border-top:1px solid var(--line);padding-top:10px}
 .tabs{display:flex;gap:6px;margin:0 0 16px}
 .tabs button{flex:1;background:#fff;border:1px solid var(--line);padding:10px 6px;font-weight:600;font-size:14px}
@@ -391,9 +392,29 @@ function viewBook(){
   h+='</div>';
   if(D.past.length){h+='<h2>これまで</h2>';D.past.forEach(function(b){h+='<div class="card row"><span>'+esc(b.label)+'</span><span class="muted">'+esc(b.state==='予約済'?'完了':b.state)+'</span></div>';});}
   h+='<h2>プランのお申し込み</h2><div class="card"><p class="muted" style="margin-top:0">継続プランへの切り替えや、新しいプランのお申し込みはこちらから。</p><button class="ghost" style="width:100%" onclick="openApply()">プランを申し込む</button></div>';
-  if(D.canBook){h+='<div class="note">場所：'+esc(D.place)+'<br>キャンセルは前日までこの画面からできます。当日のキャンセルは1回分の消化になります。<br>日時を変えたいときは、キャンセルしてから取り直してください。</div>';}
-  else{h+='<div class="note">場所：'+esc(D.place)+'</div>';}
+  h+=gymListHtml();
+  if(D.canBook){h+='<div class="note">キャンセルは前日までこの画面からできます。当日のキャンセルは1回分の消化になります。<br>日時を変えたいときは、キャンセルしてから取り直してください。</div>';}
+  else{h+='<div class="note">詳しい場所は公式LINEでご案内します。</div>';}
   return h;
+}
+/* ---------- パーソナルトレーニングを受けられるジム（2026-12-15 追加）。一覧はこの定数です（ジムを足す・変えるときはここを直します） ---------- */
+var GYM_LIST=[
+  {area:'三宮',name:'Rental Gym ASCENT',access:'JR三ノ宮駅から徒歩2分',map:'https://maps.google.com/?q=Rental+Gym+ASCENT+Kobe'},
+  {area:'天満橋',name:'MonoGym 天満橋店',access:'天満橋駅4番出口から徒歩1分',map:'https://maps.google.com/?q=MonoGym+Tenmabashi'},
+  {area:'心斎橋',name:'TIGRIS GYM',access:'心斎橋駅から徒歩3分',map:'https://maps.google.com/?q=TIGRIS+GYM+Nishishinsaibashi',isNew:true},
+  {area:'本町',name:'999（トリプルナイン）',access:'本町駅7番出口から徒歩1分',map:'https://maps.google.com/?q=fitness+gym+triple+nine+Minamihonmachi'}
+];
+function openMap(ev,u){
+  if(ev&&ev.stopPropagation)ev.stopPropagation();
+  try{if(window.liff&&liff.isInClient&&liff.isInClient()&&liff.openWindow){liff.openWindow({url:u,external:true});return false;}}catch(e){}
+  return true;
+}
+function gymListHtml(){
+  var h='<div class="card gymlist"><h2 style="margin-top:0">パーソナルトレーニングを受けられるジム</h2><div class="muted" style="margin-bottom:6px">ご自宅やお仕事の場所から通いやすいジムで受けていただけます。タップすると地図が開きます。</div>';
+  GYM_LIST.forEach(function(g){
+    h+='<a class="gymrow" href="'+esc(g.map)+'" target="_blank" rel="noopener noreferrer" onclick="return openMap(event,this.href)"><span><b>'+esc(g.area)+'　'+esc(g.name)+'</b>'+(g.isNew?' <span class="tag">NEW</span>':'')+'<span class="muted" style="display:block;font-size:12.5px">'+esc(g.access)+'</span></span><span class="muted">地図 ›</span></a>';
+  });
+  return h+'</div>';
 }
 /* ---------- 入会・プランのお申し込み ---------- */
 var COND = [['program','GLOW UP.の3ヶ月プログラムを修了した'],['none','どちらでもない・相談したい']];
@@ -454,6 +475,7 @@ function viewEnroll(){
     COND.forEach(function(c){h+='<label class="chk"><input type="radio" name="e_cond" value="'+c[0]+'"'+(f.cond===c[0]?' checked':'')+' onchange="selCond(this)">'+esc(c[1])+'</label>';});
     h+='</div>';
   }
+  h+=gymListHtml();
   h+='<h2>お客様の情報</h2><div class="card">';
   h+='<label>お名前<span class="req">必須</span></label><input id="e_name" autocomplete="name" placeholder="山田 太郎" value="'+esc(f.name||'')+'">';
   h+='<label>電話番号<span class="req">必須</span></label><input id="e_tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="090-1234-5678" value="'+esc(f.tel||'')+'">';
