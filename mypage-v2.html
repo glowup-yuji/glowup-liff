@@ -1193,7 +1193,8 @@ function doBook(){
   var g=curGym(), q={token:TOKEN, ms:PICK.ms, kind:BKIND};
   if(g) q.gym=g.id;
   var okMsg=g?'仮予約を受け付けました。\nジムの空きを確認して、確定したら公式LINEでお知らせします。':'ご予約を受け付けました。';   // v16.16：ジムを選ぶ予約は、どのジムも仮予約
-  call('book',q).then(function(){
+  call('book',q).then(function(bk){
+    if(bk&&bk.tentative&&!g) okMsg='仮予約を受け付けました。\n内容を確認して、確定したら公式LINEでお知らせします。';   // 12/16：承認のしくみ（GU_APPROVAL）がオンのときはジムなしの予約・Zoom面談も仮予約
     return Promise.all([call('me',{token:TOKEN,lite:true}), call('slots',{token:TOKEN}).catch(function(){return null;})]);   // 空きは slots の1回だけ（me で二重に計算しない）
   }).then(function(arr){
     D=arr[0]||D; if(arr[1]){ GY=gymOf(arr[1]); if(arr[1].slots) D.slots=arr[1].slots; if(D.zoom&&arr[1].zoomSlots) D.zoom.slots=arr[1].zoomSlots; } else { GY=null; D.slots=null; }
