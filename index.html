@@ -42,6 +42,10 @@ button{font:inherit;border:0;border-radius:10px;padding:10px 14px;cursor:pointer
 .times{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.times button{background:#fff;border:1px solid var(--line);padding:10px 0}
 .confirm{margin-top:12px}.err{color:#b3261e}.ok{color:#1f7a3f}
 .gymlist .gymrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}.gymlist .gymrow:first-of-type{border-top:0}
+.tbsteps{display:flex;gap:4px;margin:0 0 12px;font-size:11.5px;color:var(--muted)}.tbsteps span{flex:1;text-align:center;padding:5px 2px;border-bottom:3px solid var(--line);white-space:nowrap}.tbsteps span.on{color:var(--ink);font-weight:700;border-color:var(--gold)}.tbsteps span.done{border-color:#d9c48a}
+.tbseg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.tbseg button{background:#fff;border:1px solid var(--line);padding:12px 4px;font-weight:700}.tbseg button.on{background:#0b0a08;color:#fff;border-color:#0b0a08}
+.tbcheck{width:52px;height:52px;line-height:52px;border-radius:50%;background:var(--gold);color:#fff;font-size:28px;margin:0 auto 10px}
+.plan .tag{white-space:nowrap;flex:none}
 .note{font-size:12.5px;color:var(--muted);margin-top:24px;border-top:1px solid var(--line);padding-top:10px}
 .tabs{display:flex;gap:6px;margin:0 0 16px}
 .tabs button{flex:1;background:#fff;border:1px solid var(--line);padding:10px 6px;font-weight:600;font-size:14px}
@@ -331,7 +335,7 @@ function tabs(){
 function render(){
   var who=document.getElementById('who');
   var tb=document.getElementById('tabsbar');
-  if(!TOKEN&&!STALE){if(who)who.textContent='';if(tb)tb.innerHTML='';document.getElementById('app').innerHTML='<h1>入会のお申し込み</h1>'+viewEnroll();return;}
+  if(!TOKEN&&!STALE){if(who)who.textContent='';if(tb)tb.innerHTML='';document.getElementById('app').innerHTML=(TB&&TICKET)?viewTrial():('<h1>入会のお申し込み</h1>'+(TICKET&&ES.step!=='done'?tbEntryCard():'')+viewEnroll());return;}
   if(who)who.textContent=(D&&D.name)?(D.name+' 様'):'';
   if(tb)tb.innerHTML=tabs();
   var h='';
@@ -416,6 +420,124 @@ function gymListHtml(){
   });
   return h+'</div>';
 }
+/* ---------- 無料体験・カウンセリングの予約（2026-12-15 追加。まだお客様登録のない方。サーバーは 体験予約.gs の tbInfo／tbSlots／tbBook） ---------- */
+var TB = null;   // null＝使っていない。{step,kind,mode,gym,info,slots,day,pick,f,result,err,busy}
+function tbNew(){ return {step:'menu',kind:'',mode:'',gym:'',info:null,infoErr:'',slots:{},loading:'',day:'',pick:null,f:{},result:null,err:'',busy:false}; }
+function tbOpen(){ TB=tbNew(); render(); window.scrollTo(0,0); }
+function tbClose(){ TB=null; render(); window.scrollTo(0,0); }
+function tbGo(step){ TB.step=step; TB.err=''; render(); window.scrollTo(0,0); }
+function tbKey(){ return TB.kind+'|'+TB.mode+'|'+(TB.mode==='zoom'?'':TB.gym); }
+function tbGymObj(){ var L=(TB.info&&TB.info.gyms)||[]; for(var i=0;i<L.length;i++){ if(L[i].id===TB.gym) return L[i]; } return null; }
+function tbLenNow(){ if(TB.kind==='counsel') return 60; var g=tbGymObj(); return g?g.trialLen:60; }
+function tbKindLabel(){ return TB.kind==='trial'?'無料体験トレーニング':'カウンセリングのみ'; }
+function tbWhereLabel(){ if(TB.mode==='zoom') return 'Zoom（オンライン）'; var g=tbGymObj(); return g?g.name:''; }
+function tbLoadInfo(){
+  if(TB.loading==='info')return; TB.loading='info';
+  call('tbInfo',{ticket:TICKET}).then(function(r){ if(!TB)return; TB.loading=''; TB.info=r||{gyms:[]}; if(!TB.f.name&&r&&r.name)TB.f.name=r.name; render(); },
+    function(e){ if(!TB)return; TB.loading=''; TB.infoErr=(e&&e.message)||String(e); render(); });
+}
+function tbLoadSlots(){
+  var key=tbKey(); if(TB.slots[key]||TB.loading===key)return; TB.loading=key;
+  call('tbSlots',{ticket:TICKET,kind:TB.kind,mode:TB.mode,gym:TB.gym}).then(function(r){ if(!TB)return; TB.slots[key]=(r&&r.slots)||[]; if(TB.loading===key)TB.loading=''; render(); },
+    function(e){ if(!TB)return; if(TB.loading===key)TB.loading=''; TB.err=(e&&e.message)||String(e); render(); });
+}
+function tbPickKind(k){ TB.kind=k; TB.mode=(k==='trial'?'gym':''); TB.gym=''; TB.day=''; TB.pick=null; tbGo('where'); }
+function tbPickMode(m){ TB.mode=m; TB.gym=''; TB.day=''; TB.pick=null; if(m==='zoom'){ tbGo('slots'); } else render(); }
+function tbPickGym(id){ TB.gym=id; TB.day=''; TB.pick=null; tbGo('slots'); }
+function tbSelDay(d){ TB.day=d; TB.pick=null; render(); }
+function tbSelT(ms){ var L=TB.slots[tbKey()]||[]; TB.pick=L.filter(function(s){return String(s.ms)===String(ms);})[0]||null; render(); }
+function tbCollect(){ ['name','tel','note'].forEach(function(k){ var el=document.getElementById('tb_'+k); if(el)TB.f[k]=el.value; }); }
+function tbSubmit(el){
+  tbCollect(); var f=TB.f;
+  if(!String(f.name||'').trim()){ TB.err='お名前を入れてください。'; render(); return; }
+  if(String(f.tel||'').replace(/[^0-9０-９]/g,'').length<10){ TB.err='電話番号を正しく入れてください（例：090-1234-5678）。'; render(); return; }
+  TB.busy=true; TB.err=''; render();
+  call('tbBook',{ticket:TICKET,kind:TB.kind,mode:TB.mode,gym:TB.gym,ms:TB.pick.ms,name:f.name,tel:f.tel,note:f.note||''}).then(function(r){
+    if(!TB)return; TB.busy=false; TB.result=r; TB.step='done'; render(); window.scrollTo(0,0);
+  },function(e){
+    if(!TB)return; TB.busy=false; var m=(e&&e.message)||String(e); TB.err=m;
+    if(m.indexOf('埋まって')>=0){ delete TB.slots[tbKey()]; TB.pick=null; TB.step='slots'; }
+    render();
+  });
+}
+function tbEntryCard(){
+  return '<div class="card ref"><b>まずは無料体験・カウンセリングから</b><p class="muted" style="margin:4px 0 10px">入会の前に、無料体験トレーニングや、カウンセリングだけのご予約もできます。</p><button class="pri" onclick="tbOpen()">無料体験・カウンセリングを予約する</button></div>';
+}
+function tbBack(to){ return '<p><button class="ghost" onclick="tbGo(\''+to+'\')">← もどる</button></p>'; }
+function tbSteps(n){
+  var names=['メニュー','場所','日時','お客様情報'],h='<div class="tbsteps">';
+  names.forEach(function(t,i){ h+='<span class="'+(i+1===n?'on':(i+1<n?'done':''))+'">'+(i+1)+'. '+t+'</span>'; });
+  return h+'</div>';
+}
+function viewTrial(){
+  var h='<h1>無料体験・カウンセリングのご予約</h1>';
+  if(TB.infoErr) return h+'<div class="card err">'+esc(TB.infoErr)+'</div>';
+  if(!TB.info){ tbLoadInfo(); return h+'<div class="skel"></div><div class="skel"></div><div class="muted">読み込んでいます…</div>'; }
+  if(TB.step==='done') return h+tbViewDone();
+  if(TB.info.existing){
+    var x=TB.info.existing;
+    h+='<div class="card ref"><b>ご予約を受け付けています</b><div style="margin-top:6px">'+esc(x.kind)+(x.how==='Zoom'?'（Zoom）':'')+'<br><b>'+esc(x.when)+'</b>'+(x.gym?'<br>'+esc(x.gym):'')+'</div><div class="muted">'+(x.state==='仮予約'?'ジムの空きをGLOW UP.が確認して、確定したら公式LINEでお知らせします。':'当日お会いできるのを楽しみにしています。')+'<br>変更・キャンセルは、公式LINEでご連絡ください。</div></div>';
+    return h+tbFooter();
+  }
+  var err=TB.err?'<div class="card err">'+esc(TB.err)+'</div>':'';
+  if(TB.step==='menu'){
+    h+=tbSteps(1)+err+'<p class="muted">どちらも無料です。この画面でお支払いが発生することはありません。</p>';
+    h+='<div class="card plan tbk" onclick="tbPickKind(\'trial\')"><div class="row"><b><span class="pick"></span>無料体験トレーニング</b><span class="price">無料</span></div><div class="pdesc">カウンセリングのあと、実際にトレーニングを体験していただきます。<br>・本町（999）：120分（カウンセリング60分＋トレーニング60分）<br>・三宮・天満橋・心斎橋：60分（カウンセリング30分＋トレーニング30分）</div></div>';
+    h+='<div class="card plan tbk" onclick="tbPickKind(\'counsel\')"><div class="row"><b><span class="pick"></span>カウンセリングのみ</b><span class="price">無料</span></div><div class="pdesc">60分。体のお悩みや目標、食事のことをじっくりお聞きします。ジムで対面か、Zoom（オンライン）を選べます。</div></div>';
+    return h+tbFooter();
+  }
+  if(TB.step==='where'){
+    h+=tbBack('menu')+tbSteps(2)+err+'<div class="muted" style="margin-bottom:8px">'+esc(tbKindLabel())+'</div>';
+    if(TB.kind==='counsel'){
+      h+='<h2>受け方</h2><div class="tbseg"><button class="'+(TB.mode==='gym'?'on':'')+'" onclick="tbPickMode(\'gym\')">ジムで対面</button><button class="'+(TB.mode==='zoom'?'on':'')+'" onclick="tbPickMode(\'zoom\')">Zoom（オンライン）</button></div>';
+      if(TB.mode!=='gym') return h;
+    }
+    h+='<h2>ジムを選んでください</h2>';
+    (TB.info.gyms||[]).forEach(function(g){
+      var len=TB.kind==='trial'?g.trialLen:g.counselLen;
+      h+='<div class="card plan" onclick="tbPickGym(\''+esc(g.id)+'\')"><div class="row"><b><span class="pick"></span>'+esc(g.name)+'</b><span class="tag">'+len+'分</span></div><div class="pdesc">'+esc(g.access||'')+'</div></div>';
+    });
+    return h;
+  }
+  if(TB.step==='slots'){
+    h+=tbBack('where')+tbSteps(3)+err;
+    h+='<div class="card"><div class="row"><b>'+esc(tbKindLabel())+'</b><span class="tag">'+tbLenNow()+'分</span></div><div class="muted">'+esc(tbWhereLabel())+'</div></div>';
+    var L=TB.slots[tbKey()];
+    if(!L){ tbLoadSlots(); return h+'<div class="skel"></div><div class="muted">空いている時間を読み込んでいます…（初回は数秒かかります）</div>'; }
+    if(!L.length) return h+'<div class="card muted">今予約できる枠がありません。ご希望の日時があれば、公式LINEでご相談ください。</div>';
+    var days=[]; L.forEach(function(s){ if(days.indexOf(s.day)<0)days.push(s.day); });
+    if(!TB.day||days.indexOf(TB.day)<0)TB.day=days[0];
+    h+='<div class="card"><div class="muted" style="margin-bottom:6px">日にちを選んでください</div><div class="days">';
+    days.forEach(function(d){ h+='<button class="'+(d===TB.day?'on':'')+'" onclick="tbSelDay(\''+d+'\')">'+esc(d)+'</button>'; });
+    h+='</div><div class="muted" style="margin-top:8px">開始時刻を選んでください</div><div class="times">';
+    L.filter(function(s){return s.day===TB.day;}).forEach(function(s){ h+='<button class="'+(TB.pick&&TB.pick.ms===s.ms?'on':'')+'" onclick="tbSelT('+s.ms+')">'+s.time+'</button>'; });
+    h+='</div>';
+    if(TB.pick) h+='<div class="confirm"><p><b>'+esc(TB.pick.day)+' '+TB.pick.time+'</b>から（'+tbLenNow()+'分）</p><button class="pri" onclick="tbGo(\'form\')">この日時で次へ</button></div>';
+    return h+'</div>';
+  }
+  if(TB.step==='form'){
+    var f=TB.f;
+    h+=tbBack('slots')+tbSteps(4)+err;
+    h+='<div class="card"><div class="kv"><div>内容</div><div><b>'+esc(tbKindLabel())+'</b>（'+tbLenNow()+'分・無料）</div><div>場所</div><div>'+esc(tbWhereLabel())+'</div><div>日時</div><div><b>'+esc(TB.pick.day)+' '+TB.pick.time+'</b>から</div></div></div>';
+    h+='<h2>お客様の情報</h2><div class="card">';
+    h+='<label>お名前<span class="req">必須</span></label><input id="tb_name" autocomplete="name" placeholder="山田 太郎" value="'+esc(f.name||'')+'">';
+    h+='<label>電話番号<span class="req">必須</span></label><input id="tb_tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="090-1234-5678" value="'+esc(f.tel||'')+'">';
+    h+='<label>体のお悩み・ご要望（任意）</label><textarea id="tb_note" rows="3" placeholder="例：お腹まわりを引き締めたい、腰痛がある など">'+esc(f.note||'')+'</textarea>';
+    h+='</div><p class="muted" style="font-size:12.5px">ご予約の確認やご連絡は、この公式LINEでお送りします。</p>';
+    h+='<button class="pri" '+(TB.busy?'disabled':'')+' onclick="tbSubmit(this)">'+(TB.busy?'送信しています…':'この内容で予約する')+'</button>';
+    return h;
+  }
+  return h;
+}
+function tbViewDone(){
+  var r=TB.result||{},h='';
+  h+='<div class="card" style="text-align:center;padding:22px 14px"><div class="tbcheck">✓</div><div style="font-size:19px;font-weight:700;margin-bottom:6px">'+(r.tentative?'ご予約（仮）を受け付けました':'ご予約を受け付けました')+'</div><div class="muted">ありがとうございます！</div></div>';
+  h+='<div class="card"><div class="kv"><div>内容</div><div><b>'+esc(r.kind==='無料体験'?'無料体験トレーニング':'カウンセリングのみ')+'</b>（'+esc(r.len)+'分・無料）</div><div>日時</div><div><b>'+esc(r.when)+'</b></div><div>場所</div><div>'+(r.how==='Zoom'?'Zoom（オンライン）':esc(r.gym)+(r.address?'<br><span class="muted">'+esc(r.address)+'</span>':'')+(r.access?'<br><span class="muted">'+esc(r.access)+'</span>':''))+'</div></div></div>';
+  h+='<div class="card ref" style="font-size:14px">'+(r.tentative?'ジムの空きをGLOW UP.が確認して、確定したら公式LINEでお知らせします。':esc(r.zoomNote||'ZoomのURLは、前日までに公式LINEでお送りします。'))+'<br>変更・キャンセルは、公式LINEでご連絡ください。</div>';
+  h+='<p class="muted" style="text-align:center">当日お会いできるのを楽しみにしています。</p>';
+  return h+tbFooter();
+}
+function tbFooter(){ return '<div style="margin-top:18px"><button class="ghost" style="width:100%" onclick="tbClose()">入会のお申し込みはこちら</button></div>'; }
 /* ---------- 入会・プランのお申し込み ---------- */
 var COND = [['program','GLOW UP.の3ヶ月プログラムを修了した'],['none','どちらでもない・相談したい']];
 function openApply(){ES={step:'form',f:{}};E=null;tab='申込み';render();window.scrollTo(0,0);}
@@ -1361,7 +1483,7 @@ function startLine(){
       if((u||tb)&&window.history&&history.replaceState){try{history.replaceState(null,'',location.pathname);}catch(e){}}
       r=r||{};
       if(r.status==='ok'){TOKEN=r.token||'';NOTICE=r.notice||'';START=r.start||'';onMe(r.me);return;}
-      if(r.status==='enroll'){endStale();dropCache();TOKEN='';TICKET=r.ticket||'';START=r.start||'申込み';load();return;}
+      if(r.status==='enroll'){endStale();dropCache();TOKEN='';TICKET=r.ticket||'';if(TICKET&&!u&&localStart(tb)==='予約')TB=tbNew();START=r.start||'申込み';load();return;}
       endStale();dropCache();showUnlinked(r.formUrl);
     },function(e){endStale();fail(e);});
   }).catch(function(){try{document.documentElement.classList.remove('glowup-v2-pending');}catch(e){}fail({message:OPEN_ERR});});
