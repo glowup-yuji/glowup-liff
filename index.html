@@ -336,7 +336,7 @@ var SLOT_LOADING=false;
 function ensureSlots(){if(SLOT_LOADING||!TOKEN)return;SLOT_LOADING=true;
   call('slots',{token:TOKEN}).then(function(r){SLOT_LOADING=false;if(!D)return;D.slots=r.slots||[];if(D.zoom&&D.zoom.slots===null)D.zoom.slots=r.zoomSlots||[];if(tab==='予約')render();},function(e){SLOT_LOADING=false;if(!D)return;D.slots=[];if(D.zoom&&D.zoom.slots===null)D.zoom.slots=[];if(tab==='予約')render();});}
 function fail(e){document.getElementById('app').innerHTML='<div class="card err">'+esc(e.message||e)+'</div>';}
-var STAFF='山本', LOCK_H=24, BKBUSY=false, BDONE=null;   // 12/16：お客様に見せる担当者の本名／マイページから変更・キャンセルできるのは開始の何時間前まで（サーバーと同じ）
+var STAFF='山本', BKBUSY=false, BDONE=null;   // 12/16：お客様に見せる担当者の本名（マイページから変更・キャンセルできるのは前日の23:59まで）
 function closeOrBack(){
   try{ if(window.liff&&liff.isInClient&&liff.isInClient()){ liff.closeWindow(); return; } }catch(e){}
   try{ window.close(); }catch(e2){}
@@ -383,7 +383,7 @@ function viewBook(){
   h+='<h2>ご予約</h2>';
   if(!D.upcoming.length) h+='<div class="card muted">今のご予約はありません。</div>';
   D.upcoming.forEach(function(b){
-    h+='<div class="card"><div class="row"><div>'+(b.kind==='Zoom面談'?'<span class="tag zoom">Zoom面談</span><br>':'')+'<b>'+esc(b.label)+'</b><div class="muted">'+esc(b.plan)+'</div></div>'+(b.cancelable?'<button class="ghost" onclick="cancelB(\''+b.id+'\',this)">キャンセル</button>':'<span class="muted">'+(b.lock24?'ご相談ください':'前日を過ぎています')+'</span>')+'</div>'+(b.lock24?'<div class="lockmsg">'+esc(b.lockMsg||('ご予約の'+LOCK_H+'時間前を過ぎているため、マイページからの変更・キャンセルはできません。お手数ですが、公式LINEのトークで'+STAFF+'に直接ご相談ください。'))+'</div><button class="ghost" style="width:100%;margin-top:8px" onclick="closeOrBack()">公式LINEのトークにもどる</button>':'')+'</div>';
+    h+='<div class="card"><div class="row"><div>'+(b.kind==='Zoom面談'?'<span class="tag zoom">Zoom面談</span><br>':'')+'<b>'+esc(b.label)+'</b><div class="muted">'+esc(b.plan)+'</div></div>'+(b.cancelable?'<button class="ghost" onclick="cancelB(\''+b.id+'\',this)">キャンセル</button>':'<span class="muted">'+(b.lock24?'ご相談ください':'前日を過ぎています')+'</span>')+'</div>'+(b.lock24?'<div class="lockmsg">'+esc(b.lockMsg||('ご予約の当日のため、マイページからの変更・キャンセルはできません。お手数ですが、公式LINEのトークで'+STAFF+'に直接ご相談ください。'))+'</div><button class="ghost" style="width:100%;margin-top:8px" onclick="closeOrBack()">公式LINEのトークにもどる</button>':'')+'</div>';
   });
   h+='<h2>予約する</h2><div class="card">';
   var z=D.zoom||{eligible:false},kinds=[];
@@ -417,7 +417,7 @@ function viewBook(){
   if(D.past.length){h+='<h2>これまで</h2>';D.past.forEach(function(b){h+='<div class="card row"><span>'+esc(b.label)+'</span><span class="muted">'+esc(b.state==='予約済'?'完了':b.state)+'</span></div>';});}
   h+='<h2>プランのお申し込み</h2><div class="card"><p class="muted" style="margin-top:0">継続プランへの切り替えや、新しいプランのお申し込みはこちらから。</p><button class="ghost" style="width:100%" onclick="openApply()">プランを申し込む</button></div>';
   h+=gymListHtml();
-  if(D.canBook){h+='<div class="note">キャンセルは、ご予約の24時間前までこの画面からできます（仮予約のときも同じです）。24時間を切ったあとは、公式LINEのトークで山本にご相談ください。<br>日時を変えたいときは、キャンセルしてから取り直してください。</div>';}
+  if(D.canBook){h+='<div class="note">キャンセルは、前日の23:59までこの画面からできます（仮予約のときも同じです）。当日は、公式LINEのトークで山本にご相談ください。<br>日時を変えたいときは、キャンセルしてから取り直してください。</div>';}
   else{h+='<div class="note">詳しい場所は公式LINEでご案内します。</div>';}
   return h;
 }
@@ -839,7 +839,7 @@ function viewBookDone(){
   var d=BDONE, h='<div class="card bdone"><div class="ck">✓</div><div class="t">'+esc(d.title)+'</div></div><div class="card">';
   h+=d.tent?'<div class="notice"><b>まだ予約は確定していません。</b><br>'+STAFF+'が内容を確認して、確定したら公式LINEでお知らせします。</div>':'<div class="notice"><b>受け付けました。</b><br>下の内容に間違いがないか、ご確認ください。</div>';
   h+='<div class="kv"><div>メニュー</div><div><b>'+esc(d.menu)+'</b></div><div>方法</div><div>'+esc(d.how)+(d.note?'<br><span class="muted">'+esc(d.note)+'</span>':'')+'</div><div>'+(d.tent?'仮予約の日時':'ご予約の日時')+'</div><div><b>'+esc(d.when)+'</b></div></div>';
-  h+='<p class="muted" style="margin:12px 0 0">変更・キャンセルは、ご予約の'+LOCK_H+'時間前まで、この画面の「予約」からできます。それ以降や、ご不明な点は、公式LINEのトークで'+STAFF+'にご相談ください。</p></div>';
+  h+='<p class="muted" style="margin:12px 0 0">変更・キャンセルは、前日の23:59まで、この画面の「予約」からできます。当日や、ご不明な点は、公式LINEのトークで'+STAFF+'にご相談ください。</p></div>';
   h+='<button class="pri" onclick="BDONE=null;render();window.scrollTo(0,0)">入っている予約を見る</button><div style="margin-top:8px"><button class="ghost" style="width:100%" onclick="closeOrBack()">公式LINEにもどる</button></div>';
   return h;
 }
