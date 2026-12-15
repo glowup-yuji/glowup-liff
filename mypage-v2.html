@@ -314,6 +314,7 @@ body.busy #busytoast{display:block}
 .dl2 dd{margin:2px 0 0;font-weight:700;font-size:15px}
 .dl2 dd.old{text-decoration:line-through;color:var(--muted);font-weight:400}
 .btn .spin{border-color:#6b5a1f;border-top-color:#d4af37}
+.dlnote{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.55;word-break:auto-phrase}
 .lockmsg{background:#fbf3dc;border:1px solid #ecd9a0;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-top:8px;color:#5a4a1a;line-height:1.55}
 </style>
 </head>
@@ -378,6 +379,8 @@ function bkLock(b){
   return !!(b.ms && b.ms>Date.now() && jstDay(Date.now())>=jstDay(b.ms));
 }
 function lockText(b){ return (b&&b.lockMsg)||('ご予約の当日のため、マイページからの変更・キャンセルはできません。お手数ですが、公式LINEのトークで'+STAFF+'に直接ご相談ください。'); }
+/* 12/16：受付中のご予約ごとに、変更・キャンセルの期限を書く（前日の23:59まで。仮予約・本予約とも）。「変更する」ボタンが出る予約（ジムを選ぶパーソナル）だけ「日時の変更・」を入れる */
+function dlNote(b,chg){ return '<div class="dlnote">ご予約の前日（23:59）まで、こちらから'+(chg?'日時の変更・キャンセル':'キャンセル')+'ができます。</div>'; }
 function lockBox(b){ return '<div class="lockmsg">'+esc(lockText(b))+'</div><button type="button" class="ghost" style="margin-top:8px" onclick="closeOrBack()">公式LINEのトークにもどる</button>'; }
 function closeOrBack(){
   try{ if(window.liff&&liff.isInClient&&liff.isInClient()){ liff.closeWindow(); return; } }catch(e){}
@@ -1409,7 +1412,7 @@ function chSheet(){
 }
 /* v16.18：ジム予約の対象でない人（b.rsOn が無い人）は、今までとまったく同じ表示（v16.15 のまま） */
 function bkRowOld(b){
-  return '<div class="bookrow"><div><b>'+esc(b.label)+'</b>'+(b.gymTentative?'<span class="tag">仮予約</span>':'')+'<div class="muted">'+esc(b.kind||b.plan||'')+(b.gym?'・'+esc(b.gym):'')+'</div></div>'+((b.cancelable&&!bkLock(b))?'<button type="button" class="ghost" style="width:auto;padding:6px 10px" onclick="cancelOld(\''+esc(b.id)+'\')">キャンセル</button>':'')+'</div>'+(bkLock(b)?lockBox(b):'');
+  return '<div class="bookrow" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>'+esc(b.label)+'</b>'+(b.gymTentative?'<span class="tag">仮予約</span>':'')+'<div class="muted">'+esc(b.kind||b.plan||'')+(b.gym?'・'+esc(b.gym):'')+'</div></div>'+((b.cancelable&&!bkLock(b))?'<button type="button" class="ghost" style="width:auto;padding:6px 10px" onclick="cancelOld(\''+esc(b.id)+'\')">キャンセル</button>':'')+'</div>'+((b.cancelable&&!bkLock(b))?dlNote(b,false):'')+'</div>'+(bkLock(b)?lockBox(b):'');
 }
 function cancelOld(id){
   if(BUSY)return;
@@ -1430,7 +1433,7 @@ function bkRow(b){
   if(bkLock(b)){
     h+=lockBox(b);   // 当日：ボタンは出さず、理由と相談先を出す
   } else if(b.cancelable){
-    h+='<div class="acts">'+(b.hasGym&&!zoom?'<button type="button" class="chg" onclick="startCH(\''+esc(b.id)+'\')">変更する</button>':'')+'<button type="button" class="cxl" onclick="cancelB(\''+esc(b.id)+'\')">キャンセル</button></div>';
+    h+='<div class="acts">'+(b.hasGym&&!zoom?'<button type="button" class="chg" onclick="startCH(\''+esc(b.id)+'\')">変更する</button>':'')+'<button type="button" class="cxl" onclick="cancelB(\''+esc(b.id)+'\')">キャンセル</button></div>'+dlNote(b,b.hasGym&&!zoom);
   } else if(b.today&&!zoom&&b.hasGym){   // v16.17：当日キャンセルはジム予約の人だけ（お知らせを送って対象に入った人）
     h+='<div class="acts"><button type="button" disabled>変更は前日まで</button><button type="button" class="cxl" onclick="cancelB(\''+esc(b.id)+'\',1)">当日キャンセル</button></div><div class="muted" style="margin-top:6px">時間を変えたいときは、公式LINEでご相談ください。</div>';
   } else if(b.today){
