@@ -344,7 +344,7 @@ var RS = {w:'', f:'', c:0, h:0};
 var COND = [[1,'悪い'],[2,'やや悪い'],[3,'ふつう'],[4,'良い'],[5,'とても良い']];
 var HUNG = [[1,'ない'],[2,'少し'],[3,'ふつう'],[4,'強い'],[5,'とても強い']];
 var BKIND = '', BDAY = '', PICK = null, BUSY = false;
-var STAFF = '山本', LOCK_H = 24;   // 12/16：お客様に見せる担当者の本名（あだ名は使わない）／マイページから変更・キャンセルできるのは開始の何時間前までか（サーバーの設定と同じ）
+var STAFF = '山本';   // 12/16：お客様に見せる担当者の本名（あだ名は使わない）。マイページから変更・キャンセルできるのは前日の23:59まで（12/16 8:21 変更）
 var BKC = false, DONE = null, BUSY_TXT = '保存しています…', TOAST = '', SYNC = false, HERR = false, LASTN = '';   // 12/16：BKC＝予約内容の確認を開いている／DONE＝予約・変更の完了画面／TOAST・SYNC＝動いていることの表示／HERR＝履歴が読めなかった
 var SLERR = false;   // 空きの読み込みに失敗した（再読み込みボタンを出す）
 var CX = null, CH = null, CHC = false, CHGY = null, CHERR = '';   // v16.17：CHGY＝変更画面の空き（今の予約を外したもの）   // v16.16：キャンセルの確認／変更する予約／変更の確認
@@ -370,13 +370,14 @@ function syncBar(){
   b.classList.toggle('busy',!!txt);
   var t=document.getElementById('busytxt'); if(t&&txt) t.textContent=txt;
 }
-/* 12/16：開始の24時間を切った予約は、マイページから変更・キャンセルできない（サーバーも同じルール。サーバーの返事 lock24／lockMsg を優先） */
+/* 12/16 8:21：予約の当日は、マイページから変更・キャンセルできない（前日23:59まで。仮予約・本予約とも）。サーバーも同じルール。サーバーの返事 lock24／lockMsg を優先し、なければ日本時間の日付で判断する */
+function jstDay(ms){ return Math.floor((Number(ms)+9*3600000)/86400000); }
 function bkLock(b){
   if(b.lock24===true) return true;
   if(b.lock24===false) return false;
-  return !!(b.ms && b.state==='予約済' && b.ms>Date.now() && b.ms-Date.now()<LOCK_H*3600000);
+  return !!(b.ms && b.ms>Date.now() && jstDay(Date.now())>=jstDay(b.ms));
 }
-function lockText(b){ return (b&&b.lockMsg)||('ご予約の'+LOCK_H+'時間前を過ぎているため、マイページからの変更・キャンセルはできません。お手数ですが、公式LINEのトークで'+STAFF+'に直接ご相談ください。'); }
+function lockText(b){ return (b&&b.lockMsg)||('ご予約の当日のため、マイページからの変更・キャンセルはできません。お手数ですが、公式LINEのトークで'+STAFF+'に直接ご相談ください。'); }
 function lockBox(b){ return '<div class="lockmsg">'+esc(lockText(b))+'</div><button type="button" class="ghost" style="margin-top:8px" onclick="closeOrBack()">公式LINEのトークにもどる</button>'; }
 function closeOrBack(){
   try{ if(window.liff&&liff.isInClient&&liff.isInClient()){ liff.closeWindow(); return; } }catch(e){}
@@ -1301,7 +1302,7 @@ function doneView(){
   if(d.tent) h+='<div class="notice"><b>まだ予約は確定していません。</b><br>'+esc(d.lead)+'</div>';
   else h+='<div class="notice"><b>受け付けました。</b><br>下の内容に間違いがないか、ご確認ください。</div>';
   h+=dlHtml(d.rows);
-  h+='<p class="muted" style="margin:12px 0 0">この予約の変更・キャンセルは、ご予約の'+LOCK_H+'時間前まで、「予約」タブの「入っている予約」からできます。それ以降や、ご不明な点は、公式LINEのトークで'+STAFF+'にご相談ください。</p></div>';
+  h+='<p class="muted" style="margin:12px 0 0">この予約の変更・キャンセルは、前日の23:59まで、「予約」タブの「入っている予約」からできます。当日や、ご不明な点は、公式LINEのトークで'+STAFF+'にご相談ください。</p></div>';
   if(SYNC) h+='<div class="muted" style="text-align:center;margin:0 0 8px"><span class="spin"></span>最新の予約を確認しています…</div>';
   h+='<button type="button" class="btn up" onclick="doneToList()">入っている予約を見る</button>';
   h+='<button type="button" class="ghost" style="margin-top:8px" onclick="closeOrBack()">公式LINEにもどる</button>';
@@ -1350,7 +1351,7 @@ function cxSheet(){
   if(CX.today){
     h+='<div class="fee">当日のキャンセルなので、<b>ジム使用料 '+FEE_TXT+'</b>がかかります。<br>回数は減りません。<br>お支払いの方法は、公式LINEでご連絡します。</div>';
     h+='<p class="muted" style="margin:0 0 10px">急な病気やけがなど、やむを得ないときは、キャンセルせずに公式LINEでご相談ください。</p>';
-  } else h+='<p class="muted" style="margin:0 0 10px">'+'ご予約の'+LOCK_H+'時間前までなので、料金はかかりません。<br>回数も減りません。'+(CX.b.gymTentative?'<br>まだ仮予約なので、キャンセルすると枠はすぐ空きます。':'')+'</p>';
+  } else h+='<p class="muted" style="margin:0 0 10px">前日の23:59までなので、料金はかかりません。<br>回数も減りません。'+(CX.b.gymTentative?'<br>まだ仮予約なので、キャンセルすると枠はすぐ空きます。':'')+'</p>';
   if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
   h+='<button type="button" class="btn up'+(CX.today?' red':'')+'" onclick="doCancel()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>キャンセルしています…':(CX.today?FEE_TXT+'がかかることを確認して、キャンセルする':'キャンセルする'))+'</button>';
   h+='<button type="button" class="ghost" style="margin-top:8px" onclick="closeCX()">もどる</button></div>';
@@ -1390,7 +1391,7 @@ function chSheet(){
   var b=CH.b, g=curGym();
   var h='<div class="shade" onclick="closeCHC()"></div><div class="sheet" role="dialog" aria-label="変更"><div class="grip"></div>';
   h+='<h3 style="margin:6px 0 0">この日時に変更しますか？</h3><div class="what"><span class="muted">今の予約</span><br><s>'+esc(b.label)+(b.gym?' '+esc(b.gym):'')+'</s><br><span class="muted">新しい予約</span><br><b>'+esc(PICK.day+' '+PICK.time)+(g?' '+esc(g.name):'')+'</b></div>';
-  h+='<p class="muted" style="margin:0 0 10px">ご予約の'+LOCK_H+'時間前までの変更なので、料金はかかりません。<br>新しい予約は、ジムの空きを確認するまで「仮予約」です。</p>';
+  h+='<p class="muted" style="margin:0 0 10px">前日までの変更なので、料金はかかりません。<br>新しい予約は、ジムの空きを確認するまで「仮予約」です。</p>';
   if(ERR) h+='<div class="err">'+esc(ERR)+'</div>';
   h+='<button type="button" class="btn up" onclick="doChange()" '+(BUSY?'disabled':'')+'>'+(BUSY?'<span class="spin"></span>変更しています…':'変更する')+'</button>';
   h+='<button type="button" class="ghost" style="margin-top:8px" onclick="closeCHC()">もどる</button></div>';
@@ -1417,7 +1418,7 @@ function bkRow(b){
   var h='<div class="bk2"><b>'+esc(b.label)+'</b>'+tag+(b.today?'<span class="tag today">今日</span>':'')+'<div class="muted">'+esc(b.kind||b.plan||'')+(b.gym?'・'+esc(b.gym):'')+'</div>';
   var zoom=(b.kind==='Zoom面談');
   if(bkLock(b)){
-    h+=lockBox(b);   // 24時間を切った：ボタンは出さず、理由と相談先を出す
+    h+=lockBox(b);   // 当日：ボタンは出さず、理由と相談先を出す
   } else if(b.cancelable){
     h+='<div class="acts">'+(b.hasGym&&!zoom?'<button type="button" class="chg" onclick="startCH(\''+esc(b.id)+'\')">変更する</button>':'')+'<button type="button" class="cxl" onclick="cancelB(\''+esc(b.id)+'\')">キャンセル</button></div>';
   } else if(b.today&&!zoom&&b.hasGym){   // v16.17：当日キャンセルはジム予約の人だけ（お知らせを送って対象に入った人）
@@ -1429,7 +1430,7 @@ function bkRow(b){
   return h+'</div>';
 }
 function ruleCard(){
-  return '<div class="card rule"><h2>キャンセル・変更のきまり</h2><ul><li><b>ご予約の'+LOCK_H+'時間前まで</b>：マイページから<b>無料</b>でキャンセル・変更できます（「仮予約」のあいだも同じです）</li><li><b>'+LOCK_H+'時間を切ったあと</b>：マイページからは変更・キャンセルできません。公式LINEのトークで'+STAFF+'に直接ご相談ください</li><li><b>当日のキャンセル</b>：ジム使用料'+FEE_TXT+'をお支払いいただきます（回数は減りません）</li><li><b>ご連絡のないお休み</b>：1回分を使ったものとします</li><li>急な病気やけがなど、やむを得ないときは公式LINEでご相談ください</li></ul></div>';
+  return '<div class="card rule"><h2>キャンセル・変更のきまり</h2><ul><li><b>前日の23:59まで</b>：マイページから<b>無料</b>でキャンセル・変更できます（「仮予約」のあいだも同じです）</li><li><b>当日</b>：マイページからは変更・キャンセルできません。公式LINEのトークで'+STAFF+'に直接ご相談ください</li><li><b>当日のキャンセル</b>：ジム使用料'+FEE_TXT+'をお支払いいただきます（回数は減りません）</li><li><b>ご連絡のないお休み</b>：1回分を使ったものとします</li><li>急な病気やけがなど、やむを得ないときは公式LINEでご相談ください</li></ul></div>';
 }
 function viewBook(){
   if(DONE) return doneView();
@@ -1444,7 +1445,7 @@ function viewBook(){
     h+='<div class="card"><h2>入っている予約</h2>';
     var rsOn=D.upcoming.some(function(b){return b.rsOn;});   // v16.18：ジム予約の対象の人だけ、新しい表示
     D.upcoming.forEach(function(b){ h+=bkRow(b); });
-    if(rsOn) h+='<div class="muted" style="margin-top:6px">「仮予約」は、ジムの空きを確認中です。ジムが取れたら「ジム手配済」に変わり、公式LINEでお知らせします。仮予約のあいだも、ご予約の'+LOCK_H+'時間前までなら変更・キャンセルできます。</div>';
+    if(rsOn) h+='<div class="muted" style="margin-top:6px">「仮予約」は、ジムの空きを確認中です。ジムが取れたら「ジム手配済」に変わり、公式LINEでお知らせします。仮予約のあいだも、前日の23:59までなら変更・キャンセルできます。</div>';
     h+='</div>';
     if(rsOn) h+=ruleCard();
   }
