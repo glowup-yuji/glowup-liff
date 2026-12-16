@@ -1479,12 +1479,24 @@ function glowupReadCache(){
     var o=JSON.parse(localStorage.getItem('glowup_v2_cache')||'null');
     if(!o||!o.me||!o.t) return null;
     if(Date.now()-o.t>7*86400000) return null;
-    if(String(o.me.today||'')!==glowupTodayJst()) return null;
+    /* perf2：日付が変わったあとの最初の起動でも、前回の画面を「更新しています…」付きで先に出す（きょう画面の「きょう」の中身は最新が来るまで出さない） */
+    o.prevDay = String(o.me.today||'')!==glowupTodayJst();
     return o;
   }catch(e){ return null; }
 }
 function glowupSaveCache(r){
-  try{ localStorage.setItem('glowup_v2_cache', JSON.stringify({t:Date.now(), me:r.me||null, trial:(r&&r.trial)||null, plan:(r&&r.plan)||null, mealLogs:(r&&r.mealLogs)||null})); }catch(e){}
+  try{
+    var o={t:Date.now(), me:r.me||null, trial:(r&&r.trial)||null, plan:(r&&r.plan)||null, mealLogs:(r&&r.mealLogs)||null};
+    /* perf2：サーバーが予定・食事の記録を一緒に返さない（古いGAS）とき、前回の保存にある同じ日の予定・食事の記録を消さない */
+    if((o.plan==null||o.mealLogs==null) && o.me){
+      var pv=null; try{ pv=JSON.parse(localStorage.getItem('glowup_v2_cache')||'null'); }catch(e2){}
+      if(pv && pv.me && String(pv.me.today||'')===String(o.me.today||'')){
+        if(o.plan==null && pv.plan) o.plan=pv.plan;
+        if(o.mealLogs==null && pv.mealLogs) o.mealLogs=pv.mealLogs;
+      }
+    }
+    localStorage.setItem('glowup_v2_cache', JSON.stringify(o));
+  }catch(e){}
 }
 function glowupDropV2Cache(){
   try{ localStorage.removeItem('glowup_v2_cache'); }catch(e){}
@@ -1520,7 +1532,7 @@ function glowupBootV2Fast(){
     htmlP.then(function(html){
       if(window.__glowupV2Live) return;
       window.__glowupV2Stale=true;
-      glowupInjectV2(html, {token:'', me:cached.me, trial:cached.trial||null, plan:cached.plan||null, mealLogs:cached.mealLogs||null, stale:true});
+      glowupInjectV2(html, {token:'', me:cached.me, trial:cached.trial||null, plan:cached.plan||null, mealLogs:cached.mealLogs||null, stale:true, prevDay:!!cached.prevDay});
       if(window.__glowupV2PendingFresh && typeof window.__glowupV2Fresh==='function'){
         var p=window.__glowupV2PendingFresh; window.__glowupV2PendingFresh=null;
         window.__glowupV2Fresh(p);
@@ -1531,7 +1543,7 @@ function glowupBootV2Fast(){
   glowupShowSkeleton();
 }
 function glowupInjectV2(html, pre){
-  window.__GLOWUP_V2_PREAUTH__={token:pre.token, me:pre.me||null, trial:pre.trial||null, plan:pre.plan||null, mealLogs:pre.mealLogs||null, stale:!!pre.stale};
+  window.__GLOWUP_V2_PREAUTH__={token:pre.token, me:pre.me||null, trial:pre.trial||null, plan:pre.plan||null, mealLogs:pre.mealLogs||null, stale:!!pre.stale, prevDay:!!pre.prevDay};
   var doc=new DOMParser().parseFromString(html, 'text/html');
   var styles=doc.querySelectorAll('style');
   for(var i=0;i<styles.length;i++){
