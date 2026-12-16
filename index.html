@@ -19,6 +19,7 @@ try{fetch("https://script.google.com/macros/s/AKfycbytwXgcklFUqBaWNb2P67plc8RXNI
   } catch (e) {}
 })();
 </script>
+<script>try{(function(){var q=location.search||'',st='';try{st=new URLSearchParams(q).get('liff.state')||'';}catch(e){}if(/[?&]u=(apply|nyukai)(&|$)/.test(q)||/[?&]u=(apply|nyukai)(&|$)/.test(st))document.documentElement.classList.add('gu-enroll');})();}catch(e){}</script>
 <style>html.glowup-v2-pending body{visibility:hidden}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GLOW UP. ご予約</title>
@@ -254,7 +255,97 @@ body.wait #busybar{display:block}
 .bdone .t{font-size:19px;font-weight:700}
 .notice{background:#fbf3dc;border:1px solid #ecd9a0;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:8px}
 .ohsp{height:34vh}   /* 12/16：片手操作の余白（日時を選ぶところの下） */
-</style></head><body><div id="busybar"></div><div id="topbar"><header>GLOW UP.<div class="who" id="who"></div></header><div id="flash" style="max-width:560px;margin:0 auto;padding:12px 16px 0"></div><div id="tabsbar"></div></div><main id="app"><div class="waitbox"><span class="spin"></span>読み込んでいます…</div><div class="skel s"></div><div class="skel l"></div><div class="skel"></div><div class="skel"></div></main>
+</style>
+<!-- GU-NOIR: 黒×金テーマ（入会のお申し込み画面だけ。html.gu-enroll のときだけ効きます）。見た目だけで、動きは変えません -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" media="print" onload="this.media='all'">
+<style id="gu-noir-enroll">
+html.glowup-v2-pending,html.glowup-v2-pending body{background:#0b0a08}
+html.gu-enroll{--gold:#d4af37;--gold2:#e9cf86;--ink:#f3ecdc;--muted:#b4a98f;--line:rgba(212,175,55,.26);--bg:#0b0a08;--card:#15130f;--card2:#1c1914;--field:#0f0e0b;
+  --gg:linear-gradient(135deg,#f7e7ad 0%,#dfbd5e 38%,#b8902f 72%,#8d6722 100%);--serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;color-scheme:dark;background:#0b0a08}
+html.gu-enroll body{background:radial-gradient(120% 50% at 50% -10%,#221e16 0%,rgba(11,10,8,0) 60%),#0b0a08;background-attachment:fixed;color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+html.gu-enroll #topbar{background:#0b0a08}
+html.gu-enroll header{background:linear-gradient(180deg,#0b0a08,#12100c);border-bottom:1px solid var(--line);font-family:"Cinzel",var(--serif);font-weight:700;letter-spacing:.24em;color:#e2c27a;padding:12px 14px 10px}
+html.gu-enroll h1{font-family:var(--serif);color:var(--ink);font-size:22px;letter-spacing:.08em;margin:10px 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+html.gu-enroll h2{font-family:var(--serif);color:var(--gold2);font-size:15px;letter-spacing:.1em;margin:26px 0 10px}
+html.gu-enroll .muted{color:var(--muted)}
+html.gu-enroll .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;color:var(--ink)}
+html.gu-enroll .ref,html.gu-enroll .monbox{background:rgba(212,175,55,.08);border-color:rgba(212,175,55,.35)}
+html.gu-enroll .ref b{color:#f0d68c}
+html.gu-enroll .skel{background:linear-gradient(90deg,#1a1712 25%,#252118 37%,#1a1712 63%);background-size:400% 100%}
+/* モニター価格の帯 */
+html.gu-enroll .monban{background:linear-gradient(160deg,#1d1a14,#0e0d0a);border:1px solid rgba(212,175,55,.6);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+html.gu-enroll .monban .monk{font-family:"Cinzel",serif;color:var(--gold)}
+html.gu-enroll .monban .mont{font-family:var(--serif);color:#f3dc94;font-size:22px}
+html.gu-enroll .monban .monn{color:var(--muted)}
+/* プランのカード */
+html.gu-enroll .plan{min-height:64px;transition:border-color .15s}
+html.gu-enroll .plan.mon{border-color:rgba(212,175,55,.5)}
+html.gu-enroll .plan.on{background:linear-gradient(180deg,#262117,#17140f);border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 8px 22px rgba(212,175,55,.14)}
+html.gu-enroll .plan .pick{border-color:rgba(212,175,55,.5);width:20px;height:20px}
+html.gu-enroll .plan.on .pick{border:6px solid var(--gold)}
+html.gu-enroll .plan b{color:var(--ink)}
+html.gu-enroll .plan .price{color:var(--ink)}
+html.gu-enroll .plan .price .monp{color:#f0d68c}
+html.gu-enroll .plan .price .strike{color:#8f866f}
+html.gu-enroll .plan .pdesc{color:var(--muted)}
+html.gu-enroll .montag{background:var(--gg);color:#0b0a08}
+/* 入力 */
+html.gu-enroll label{color:#e4dccb}
+html.gu-enroll .req{color:#0b0a08;background:var(--gold2);border-radius:4px;padding:0 5px;font-weight:700}
+html.gu-enroll input,html.gu-enroll textarea,html.gu-enroll select{background:var(--field);border:1px solid rgba(212,175,55,.35);color:var(--ink);border-radius:10px;min-height:46px}
+html.gu-enroll input::placeholder,html.gu-enroll textarea::placeholder{color:#6f685a}
+html.gu-enroll input:focus,html.gu-enroll textarea:focus{outline:2px solid rgba(212,175,55,.6);outline-offset:0}
+html.gu-enroll .chk{min-height:40px;align-items:center}
+html.gu-enroll .chk input{min-height:0;width:20px;height:20px;margin-top:0;accent-color:#d4af37}
+/* ボタン */
+html.gu-enroll .pri{background:var(--gg);color:#0b0a08;min-height:52px;border-radius:12px;font-weight:800;letter-spacing:.06em;box-shadow:0 6px 18px rgba(212,175,55,.22)}
+html.gu-enroll .pri:disabled{opacity:.6}
+html.gu-enroll .ghost{background:transparent;border:1px solid rgba(212,175,55,.45);color:var(--ink);min-height:44px}
+html.gu-enroll .err{color:#ff8f80}html.gu-enroll .ok{color:#9fdca9}
+/* 申込内容確認書・利用規約 */
+html.gu-enroll .kv div:nth-child(odd){color:var(--muted)}
+html.gu-enroll .termsbox{background:var(--field);border-color:var(--line);color:#e4dccb}
+html.gu-enroll .tdoc .th{color:#f0d68c;border-bottom-color:var(--line)}
+html.gu-enroll .tdoc .tv{color:var(--muted)}
+html.gu-enroll a{color:#f0d68c}
+/* GU-NOIR（12/16 追加）：上流で増えた画面（活動ジム一覧・無料体験予約・期限の案内・完了画面）を黒地で読める色に。見た目だけ */
+html.gu-enroll .lockmsg,html.gu-enroll .notice{background:rgba(212,175,55,.1);border-color:rgba(212,175,55,.4);color:#e4dccb}
+html.gu-enroll .tbseg button{background:var(--field);border-color:var(--line);color:var(--ink)}
+html.gu-enroll .tbseg button.on{background:var(--gg);color:#0b0a08;border-color:transparent}
+html.gu-enroll .tbcheck,html.gu-enroll .bdone .ck{background:var(--gg);color:#0b0a08}
+html.gu-enroll .tag{background:rgba(212,175,55,.18);color:#f0d68c}
+html.gu-enroll .ghost .spin{border-color:#3a342a;border-top-color:var(--gold)}
+html.gu-enroll .days button,html.gu-enroll .times button{background:var(--field);border-color:var(--line);color:var(--ink)}
+html.gu-enroll .days button.on,html.gu-enroll .times button.on{background:var(--gg);color:#0b0a08;border-color:transparent}
+html.gu-enroll a[style*="background:#0b0a08"]{border:1px solid rgba(212,175,55,.6);color:var(--gold2)!important}
+</style>
+<!-- GU-UX: 押しやすさ・見やすさの改善（12/16、入会のお申し込み・無料体験予約）。CSSだけで、動きや機能は変えません -->
+<style id="gu-ux-enroll">
+html.gu-enroll body{font-size:16px}
+html.gu-enroll .muted{font-size:14px}
+html.gu-enroll .dlnote,html.gu-enroll .lockmsg{font-size:13.5px}
+html.gu-enroll .tbsteps{font-size:12.5px}
+html.gu-enroll .plan .pdesc{font-size:14px}
+html.gu-enroll button,html.gu-enroll a,html.gu-enroll .plan,html.gu-enroll label.chk{touch-action:manipulation}
+html.gu-enroll .pri{min-height:54px;font-size:17px}
+html.gu-enroll .ghost{min-height:48px;font-size:15px}
+html.gu-enroll .days button,html.gu-enroll .times button{min-height:48px;font-size:15px}
+html.gu-enroll .days button{min-width:64px}
+html.gu-enroll .tbseg button{min-height:50px;font-size:15px}
+html.gu-enroll .plan{min-height:64px}
+html.gu-enroll .gymlist .gymrow{min-height:56px}
+html.gu-enroll input,html.gu-enroll textarea,html.gu-enroll select{min-height:50px;font-size:16px}
+html.gu-enroll label{font-size:14.5px}
+html.gu-enroll input::placeholder,html.gu-enroll textarea::placeholder{color:#a89d84}
+html.gu-enroll .chk{min-height:44px;font-size:15px;align-items:center}
+html.gu-enroll .chk input{width:24px;height:24px}
+html.gu-enroll button:active:not(:disabled),html.gu-enroll .plan:active,html.gu-enroll a.gymrow:active{filter:brightness(1.18);transform:scale(.99)}
+html.gu-enroll button:disabled{opacity:.5;cursor:not-allowed}
+html.gu-enroll button:focus-visible,html.gu-enroll a:focus-visible,html.gu-enroll input:focus-visible,html.gu-enroll textarea:focus-visible,html.gu-enroll select:focus-visible,html.gu-enroll .plan:focus-visible{outline:3px solid #f0d68c;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html.gu-enroll button:active:not(:disabled),html.gu-enroll .plan:active{transform:none}}
+</style>
+</head><body><div id="busybar"></div><div id="topbar"><header>GLOW UP.<div class="who" id="who"></div></header><div id="flash" style="max-width:560px;margin:0 auto;padding:12px 16px 0"></div><div id="tabsbar"></div></div><main id="app"><div class="waitbox"><span class="spin"></span>読み込んでいます…</div><div class="skel s"></div><div class="skel l"></div><div class="skel"></div><div class="skel"></div></main>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
 /* GLOW UP. マイページ（公式LINE / LIFF）  ※予約システム v11 と組み合わせて使います
@@ -354,6 +445,7 @@ function tabs(){
   return h;
 }
 function render(){
+  try{document.documentElement.classList.toggle('gu-enroll',(!TOKEN&&!STALE)||tab==='申込み');}catch(e){}   /* GU-NOIR：見た目だけ */
   var who=document.getElementById('who');
   var tb=document.getElementById('tabsbar');
   if(!TOKEN&&!STALE){if(who)who.textContent='';if(tb)tb.innerHTML='';document.getElementById('app').innerHTML=(TB&&TICKET)?viewTrial():('<h1>入会のお申し込み</h1>'+(TICKET&&ES.step!=='done'?tbEntryCard():'')+viewEnroll());return;}
@@ -1392,7 +1484,7 @@ function glowupReadCache(){
   }catch(e){ return null; }
 }
 function glowupSaveCache(r){
-  try{ localStorage.setItem('glowup_v2_cache', JSON.stringify({t:Date.now(), me:r.me||null, trial:(r&&r.trial)||null})); }catch(e){}
+  try{ localStorage.setItem('glowup_v2_cache', JSON.stringify({t:Date.now(), me:r.me||null, trial:(r&&r.trial)||null, plan:(r&&r.plan)||null, mealLogs:(r&&r.mealLogs)||null})); }catch(e){}
 }
 function glowupDropV2Cache(){
   try{ localStorage.removeItem('glowup_v2_cache'); }catch(e){}
@@ -1405,7 +1497,7 @@ function glowupShowSkeleton(){
   if(document.getElementById('glowup-fast-skel')) return;
   var d=document.createElement('div');
   d.id='glowup-fast-skel';
-  d.innerHTML='<style>#glowup-fast-skel{position:fixed;inset:0;z-index:80;background:#faf8f3}#glowup-fast-skel header{background:#0b0a08;color:#d4af37;text-align:center;padding:14px;font-family:Georgia,serif;letter-spacing:.2em;font-size:20px;margin:0}#glowup-fast-skel .b{height:72px;border-radius:14px;background:#e7e1d6;margin:12px 16px}</style><header>GLOW UP.</header><p style="text-align:center;color:#6b655b;font-size:14px;font-weight:700;margin:16px 0 4px">読み込んでいます…</p><div class="b"></div><div class="b"></div><div class="b"></div>';
+  d.innerHTML='<style>#glowup-fast-skel{position:fixed;inset:0;z-index:80;background:#0b0a08}#glowup-fast-skel header{background:#0b0a08;color:#e2c27a;text-align:center;padding:14px;font-family:Cinzel,Georgia,serif;letter-spacing:.24em;font-size:20px;margin:0;border-bottom:1px solid rgba(212,175,55,.26)}#glowup-fast-skel .b{height:72px;border-radius:16px;background:#1a1712;border:1px solid rgba(212,175,55,.16);margin:12px 16px}</style><header>GLOW UP.</header><p style="text-align:center;color:#b4a98f;font-size:14px;font-weight:700;margin:16px 0 4px">読み込んでいます…</p><div class="b"></div><div class="b"></div><div class="b"></div>';
   document.body.appendChild(d);
   glowupClearV2();
 }
@@ -1428,7 +1520,7 @@ function glowupBootV2Fast(){
     htmlP.then(function(html){
       if(window.__glowupV2Live) return;
       window.__glowupV2Stale=true;
-      glowupInjectV2(html, {token:'', me:cached.me, trial:cached.trial||null, stale:true});
+      glowupInjectV2(html, {token:'', me:cached.me, trial:cached.trial||null, plan:cached.plan||null, mealLogs:cached.mealLogs||null, stale:true});
       if(window.__glowupV2PendingFresh && typeof window.__glowupV2Fresh==='function'){
         var p=window.__glowupV2PendingFresh; window.__glowupV2PendingFresh=null;
         window.__glowupV2Fresh(p);
@@ -1439,7 +1531,7 @@ function glowupBootV2Fast(){
   glowupShowSkeleton();
 }
 function glowupInjectV2(html, pre){
-  window.__GLOWUP_V2_PREAUTH__={token:pre.token, me:pre.me||null, trial:pre.trial||null, stale:!!pre.stale};
+  window.__GLOWUP_V2_PREAUTH__={token:pre.token, me:pre.me||null, trial:pre.trial||null, plan:pre.plan||null, mealLogs:pre.mealLogs||null, stale:!!pre.stale};
   var doc=new DOMParser().parseFromString(html, 'text/html');
   var styles=doc.querySelectorAll('style');
   for(var i=0;i<styles.length;i++){
@@ -1481,7 +1573,7 @@ function glowupV2ErrorText(r, e){
   return 'LINEの確認ができませんでした。公式LINEのトークの「マイページ」から、もう一度開いてください。（'+glowupDetail((r&&r.status)||'line')+'）';
 }
 function glowupApplyFresh(r){
-  var pack={token:r.token, me:r.me, trial:r.trial||null};
+  var pack={token:r.token, me:r.me, trial:r.trial||null, plan:r.plan||null, mealLogs:r.mealLogs||null};
   if(window.__glowupV2Stale && typeof window.__glowupV2Fresh==='function'){
     window.__glowupV2Fresh(pack);
     return;
@@ -1497,12 +1589,12 @@ function glowupApplyFresh(r){
       return;
     }
     glowupHideSkeleton();
-    glowupInjectV2(html, {token:r.token, me:r.me||null, trial:r.trial||null});
+    glowupInjectV2(html, {token:r.token, me:r.me||null, trial:r.trial||null, plan:r.plan||null, mealLogs:r.mealLogs||null});
   });
 }
 function glowupHandoffV2(idt){
   glowupPrefetchV2();
-  call('line',{id_token:idt, lite:true, v2:1}).then(function(r){
+  call('line',{id_token:idt, lite:true, v2:1, nt:1, bundle:1}).then(function(r){
     r=r||{};
     if(r.status==='ok' && r.token){
       glowupSaveCache(r);

@@ -324,6 +324,214 @@ body.busy #busytoast{display:flex}
 .ohsp{height:34vh}   /* 12/16：片手操作の余白（予約の日時を選ぶところの下） */
 .lockmsg{background:#fbf3dc;border:1px solid #ecd9a0;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-top:8px;color:#5a4a1a;line-height:1.55}
 </style>
+<!-- GU-NOIR: 黒×金テーマ（見た目だけ。動きは変えません）。外すときはこのコメントから下の </style> までを消す -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" media="print" onload="this.media='all'">
+<style id="gu-noir">
+:root{--gold:#d4af37;--gold2:#e9cf86;--ink:#f3ecdc;--muted:#b4a98f;--line:rgba(212,175,55,.26);--bg:#0b0a08;--card:#15130f;--card2:#1c1914;--field:#0f0e0b;
+  --gg:linear-gradient(135deg,#f7e7ad 0%,#dfbd5e 38%,#b8902f 72%,#8d6722 100%);--serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+body{background:radial-gradient(120% 60% at 50% -10%,#221e16 0%,rgba(11,10,8,0) 60%),linear-gradient(160deg,#0d0c0a 0%,#0b0a08 50%,#100e0b 100%);background-attachment:fixed;min-height:100vh;-webkit-font-smoothing:antialiased}
+/* ヘッダー：リッチメニューと同じ金のロゴ */
+header{background:linear-gradient(180deg,#0b0a08,#12100c);border-bottom:1px solid var(--line);padding:12px 12px 10px;font-family:"Cinzel",var(--serif);font-weight:700;font-size:20px;letter-spacing:.24em;color:var(--gold)}
+header{color:#e2c27a;text-shadow:0 1px 0 rgba(0,0,0,.6),0 0 18px rgba(212,175,55,.18)}
+header small{color:var(--muted);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:12.5px;letter-spacing:.04em;margin-top:3px}
+/* タブ：高さ44px以上、選択中は金 */
+.tabs{padding:10px 14px 8px;gap:8px}
+.tabs button{background:var(--card);border:1px solid var(--line);color:var(--muted);min-height:44px;border-radius:12px;font-size:15px;letter-spacing:.06em}
+.tabs button.on{background:var(--gg);color:#0b0a08;border-color:transparent;box-shadow:0 4px 14px rgba(212,175,55,.25)}
+main{padding:2px 14px 32px}
+/* カード */
+.card,.kyou .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px 14px;margin-bottom:10px;box-shadow:0 1px 0 rgba(255,255,255,.03) inset}
+h2{font-family:var(--serif);color:var(--gold2);font-size:14px;letter-spacing:.1em;margin:0 0 8px}
+.muted{color:var(--muted);font-size:12.5px}
+.err{color:#ff8f80}.ok{color:#9fdca9}
+/* ボタン */
+.btn{background:var(--gg);color:#0b0a08;min-height:48px;border-radius:12px;font-weight:800;letter-spacing:.04em;box-shadow:0 6px 18px rgba(212,175,55,.22)}
+.ghost{background:transparent;border:1px solid rgba(212,175,55,.45);color:var(--ink);min-height:44px;border-radius:12px}
+/* きょうの予定（いちばん上） */
+.tplan,.todo{background:linear-gradient(160deg,#1d1a14 0%,#0e0d0a 100%);border:1px solid rgba(212,175,55,.55);border-radius:16px;padding:10px 14px 6px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.tplan .hd b{font-family:var(--serif);color:var(--gold2);font-size:13.5px;letter-spacing:.12em}
+.tplan .hd span{color:var(--muted);font-size:12.5px}
+.tplan .pl{min-height:50px;border-top:1px solid rgba(212,175,55,.16)}
+.tplan .pl .k{color:var(--muted);font-size:13.5px;width:22px}
+.tplan .pl .v{font-size:16.5px;color:var(--ink)}
+.tplan .pl .v.f{color:#f0d68c}
+.tplan .pl .v.u{color:#8f866f}
+.tplan .pl .go{color:var(--gold)}
+.kyou .todo{padding:12px 14px 10px}.kyou .todo .txt{font-size:15px}.ring.on{background:var(--gg)}
+/* 体重・体脂肪・Zoom */
+.stat,.kyou .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+.stat>div+div{border-left:1px solid rgba(212,175,55,.16)}
+.stat>div,.kyou .stat>div{padding:10px 6px}
+.stat .k{color:var(--muted);font-size:11.5px;letter-spacing:.08em}
+.stat .v,.kyou .stat .v{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat .sub,.kyou .stat .sub{color:#d9bf7a;font-size:11.5px}
+/* 今日のファスティング／今日の記録 */
+.recrow2{gap:10px;margin:0 0 10px}
+.rb{min-height:58px;border-radius:14px;font-size:15px;letter-spacing:.04em}
+.rb.fast{background:var(--gg);color:#0b0a08;box-shadow:0 6px 18px rgba(212,175,55,.22)}
+.rb.rec{background:#0b0a08;color:var(--gold2);border:1px solid rgba(212,175,55,.6)}
+.rb small{font-size:11px;opacity:.9}
+/* 食事の記録 */
+.mchips{gap:6px}
+.mchips button,.slots4 button,.steps button,.wk2 button{background:var(--field);border:1px solid var(--line);color:var(--ink)}
+.mchips button{min-height:46px;font-size:12.5px}
+.mchips button.on,.wk2 button.on{background:var(--gg);color:#0b0a08;border-color:transparent}
+.mitem{border-top:1px solid rgba(212,175,55,.14);padding:10px 0;min-height:64px}
+.mitem .ph{background:#22201a;color:var(--muted);border:1px solid rgba(212,175,55,.18)}
+.mitem .tm{color:var(--ink);font-size:17px;font-variant-numeric:tabular-nums}
+.mitem .dn{color:#d7cfbd;font-size:13px}
+.mtag{background:rgba(212,175,55,.16);color:#f0d68c}
+.mtag.sn{background:rgba(143,176,214,.16);color:#b9cde6}
+.chev{color:var(--gold)}
+.madd{background:transparent;border:1.5px dashed rgba(212,175,55,.7);color:var(--gold2);min-height:48px;font-size:14.5px}
+.mfast{background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.35);color:#f0d68c;font-size:12.5px}
+.meals>div,.kyou .meals>div{background:var(--field);border:1px solid rgba(212,175,55,.12)}
+.meals .k{color:var(--muted)}.meals .v{color:var(--ink)}.meals .v.wait{color:var(--gold2)}
+.daycard{background:var(--card);border-color:var(--line)}.daycard.on{border-color:var(--gold)}
+.dots i{background:#3a342a}.dots i.on{background:var(--gold)}
+/* 1週間の予定 */
+.pg .h{color:var(--muted)}.pg .dl{color:var(--ink)}.pg .dl.today{color:var(--gold2)}
+.pc{background:#1b1914;border:1px solid rgba(212,175,55,.14);color:var(--ink)}
+.pc.e{background:#1f1c16;color:var(--ink)}
+.pc.k{background:rgba(212,175,55,.18);color:#f3dc94;border-color:rgba(212,175,55,.45)}
+.pc.f{background:#0d0c0a;color:#9c9380;border-style:dashed;border-color:rgba(180,169,143,.3)}
+.pc.n{background:rgba(255,143,128,.12);color:#ffb4a8;border-color:rgba(255,143,128,.35)}
+.pc.u{color:#6f685a}
+.pc.must{box-shadow:inset 0 0 0 2px var(--gold)}
+.pc.past{opacity:.4}
+.plg{color:var(--muted)}.plg i{border-color:rgba(212,175,55,.3)}
+.plg i[style*="#f1efe8"]{background:#0d0c0a!important}.plg i[style*="background:#fff"]{background:#1f1c16!important}.plg i[style*="#faf2dc"]{background:rgba(212,175,55,.3)!important}.plg i[style*="#1d1b18"]{box-shadow:inset 0 0 0 2px var(--gold)!important}
+.steps button.on,.slots4 button.on,.psh .opts button.on{background:var(--gg);color:#0b0a08;border-color:transparent}
+.psh{background:var(--card2);border-color:var(--gold);box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.psh .t{color:var(--muted)}.psh .opts button{background:var(--field);border-color:var(--line);color:var(--ink);min-height:48px}
+.psh .clr{background:transparent;border-color:rgba(255,143,128,.5);color:#ff9f92}
+.warn{background:rgba(240,180,80,.1);border-color:rgba(240,180,80,.45);color:#f3cf8a}
+/* ガイド：押しやすい大きさに */
+.g3,.kyou .g3{gap:8px}
+.g3 a,.g3 button,.kyou .g3 a,.kyou .g3 button{background:var(--field);border:1px solid rgba(212,175,55,.4);color:var(--ink);min-height:58px;padding:10px 6px;font-size:13.5px;border-radius:12px}
+.g3 a em,.g3 button em,.kyou .g3 a em,.kyou .g3 button em{color:var(--gold);font-size:10.5px;letter-spacing:.14em;margin-bottom:2px}
+.goal{font-size:14.5px}.goal b{font-family:var(--serif);color:var(--gold2);font-weight:700;letter-spacing:.08em}
+/* 入力・シート */
+label{color:#e4dccb;font-size:12.5px}
+input,textarea,select,.mealrow input,.ed select,.ed input[type=time]{background:var(--field);border:1px solid rgba(212,175,55,.35);color:var(--ink);border-radius:10px;min-height:44px}
+input::placeholder,textarea::placeholder{color:#6f685a}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(212,175,55,.6);outline-offset:0}
+.shade{background:rgba(0,0,0,.66)}
+.sheet{background:linear-gradient(180deg,#1b1813,#12100d);border-top:1px solid rgba(212,175,55,.5);box-shadow:0 -12px 32px rgba(0,0,0,.6)}
+.grip{background:rgba(212,175,55,.5)}
+.sheet h3{font-family:var(--serif);color:var(--gold2);letter-spacing:.08em}
+.sheet .num input{font-size:24px;min-height:54px}.sheet .num span{color:var(--muted)}
+.scale button{background:var(--field);border-color:var(--line);color:var(--ink);min-height:52px}
+.scale button small{color:var(--muted)}
+.scale button.on{background:var(--gg);border-color:transparent;color:#0b0a08}.scale button.on small{color:#2a2213}
+.sheet .what,.sheet .tog,.sheet .opts2 button{background:var(--field);border-color:var(--line);color:var(--ink)}
+.sheet .opts2 button{min-height:48px}.sheet .opts2 button.on{background:var(--gg);color:#0b0a08;border-color:transparent}
+.sheet .sw{background:#3a342a}.sheet .sw.on{background:var(--gold)}
+.sheet .fs{border-top-color:var(--line)}.sheet .fs .v{color:var(--gold2)}
+.sheet .fsb .ok{background:var(--gg);color:#0b0a08}.sheet .fsb .ng{background:#26231d;color:var(--ink)}.sheet .fsb button{min-height:46px}
+.sheet .fsb button.sel{outline-color:var(--gold2)}
+.sheet .fee{background:rgba(255,143,128,.12);color:#ffb4a8}
+.sheet .btn.red{background:#8e2f17;color:#fff;box-shadow:none}
+.seg2 button{background:var(--field);border-color:var(--line);color:var(--ink)}.seg2 button.on{background:var(--gg);color:#0b0a08}.seg2 button.on.no{background:#3a342a;color:var(--ink)}
+.howto .hstep{background:var(--card);border-color:var(--line)}.howto .hn{background:var(--gg);color:#0b0a08}.howto .hstep .note{background:rgba(212,175,55,.1)}
+/* 履歴 */
+.seg button{background:var(--field);border-color:var(--line);color:var(--muted);min-height:32px;padding:4px 11px}
+.seg button.on{background:var(--gg);color:#0b0a08;border-color:transparent}
+.lg{color:var(--muted)}
+.hist svg line{stroke:rgba(212,175,55,.14)}
+.hist svg text[fill="#6b655b"]{fill:#9c9380}
+.hist svg polyline[stroke="#b08d2e"]{stroke:#e2c27a}.hist svg circle[fill="#b08d2e"],.hist svg rect[fill="#b08d2e"]{fill:#d9b65a}.hist svg text[fill="#b08d2e"]{fill:#e2c27a}
+.hist svg polyline[stroke="#6b8fb3"]{stroke:#8fb0d6}.hist svg circle[fill="#6b8fb3"]{fill:#8fb0d6}.hist svg text[fill="#6b8fb3"]{fill:#8fb0d6}
+.tip{background:#f3ecdc;color:#0b0a08}.tip:after{border-top-color:#f3ecdc}
+.fr>div{background:var(--field);border:1px solid rgba(212,175,55,.12)}.fr .l{color:var(--muted)}.fr .v{color:var(--ink)}
+.hday{border-top-color:rgba(212,175,55,.14)}.hday .fx{color:var(--muted)}.hday .ed{min-height:32px}
+.evals>h2{font-family:var(--serif);color:var(--gold2)}
+.ecard{background:linear-gradient(180deg,var(--card2),var(--card));border-color:var(--line)}
+.ekind{background:var(--gg);color:#0b0a08}.escore{color:#f0d68c;font-family:var(--serif)}
+.ebar i{background:#2a261f}.ebar i b{background:var(--gg)}
+.egoal{background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.4)}.egoal .n{color:var(--gold2)}
+/* 予約 */
+.kind button,.days button,.times button,.gyms button{background:var(--field);border:1px solid var(--line);color:var(--ink)}
+.kind button{min-height:44px}.times button{min-height:46px}.days button{min-height:50px;min-width:58px}
+.kind button.on,.days button.on,.times button.on{background:var(--gg);color:#0b0a08;border-color:transparent}
+.gyms button{min-height:56px}.gyms button small{color:var(--muted)}
+.gyms button.on{background:rgba(212,175,55,.14);border-color:var(--gold);color:var(--ink)}.gyms button.on small{color:#e4d3a2}
+.step{color:var(--gold2);font-size:12.5px;letter-spacing:.06em}
+.gnote,.chfrom{background:rgba(212,175,55,.1);color:#e4dccb}
+.tag{background:rgba(212,175,55,.18);color:#f0d68c}.tag.done{background:rgba(120,200,140,.16);color:#a6e0b3}.tag.today{background:rgba(255,143,128,.16);color:#ffb4a8}
+.bk2{border-bottom-color:rgba(212,175,55,.14)}
+.bk2 .acts button{background:transparent;border-color:rgba(212,175,55,.45);color:var(--ink);min-height:44px}
+.bk2 .acts .chg{border-color:var(--gold)}.bk2 .acts .cxl{color:#ff9f92;border-color:rgba(255,143,128,.45)}.bk2 .acts button:disabled{color:#6f685a}
+.rule li b{color:#f0d68c}
+.spin{border-color:#3a342a;border-top-color:var(--gold)}
+/* 画面の中で直接色を指定している文字を、黒地で読める色に */
+[style*="color:#6b655b"]{color:var(--muted)!important}
+/* GU-NOIR（12/16 追加）：上流で増えた画面（食事を1件ずつ直す・仮予約／完了画面・変更キャンセル期限・担当者の電話・ジムの様子リンク）を黒地で読める色に。見た目だけ */
+.ed input.dish{background:var(--field);border-color:rgba(212,175,55,.35);color:var(--ink)}
+.mph{color:var(--muted)}
+.mdel{color:#ff9f92}
+.phs .plus{background:var(--field);border-color:rgba(212,175,55,.45);color:var(--muted)}
+.gymw a.glink{color:var(--gold2)}
+.gsk{background:linear-gradient(90deg,#1a1712 25%,#252118 37%,#1a1712 63%);background-size:400% 100%}
+.dn .ck{background:var(--gg);color:#0b0a08}
+.notice,.lockmsg{background:rgba(212,175,55,.1);border-color:rgba(212,175,55,.4);color:#e4dccb}
+#stafftel [style*="color:#1d1b18"]{color:var(--ink)!important}
+</style>
+<!-- GU-UX: 押しやすさ・見やすさの改善（12/16）。CSSだけで、動きや機能は変えません -->
+<style id="gu-ux">
+/* 文字：本文まわりの小さい文字を読みやすく */
+body{font-size:16px}
+.muted{font-size:13.5px}
+h2{font-size:15px}
+.dlnote,.lockmsg{font-size:13.5px}
+.stat .k{font-size:12px}.stat .sub,.kyou .stat .sub{font-size:12px}
+.mchips button{font-size:13.5px}
+.g3 a,.g3 button,.kyou .g3 a,.kyou .g3 button{font-size:14.5px}
+.g3 a em,.g3 button em,.kyou .g3 a em,.kyou .g3 button em{font-size:11.5px}
+.kind button,.days button,.times button{font-size:15px}
+.seg button{font-size:13px}
+.hday .ed{font-size:13.5px}
+.mdel{font-size:14.5px}
+.goal{font-size:15px}
+.mph{font-size:11.5px}
+/* 押すところ：高さ44px以上、となりとの間をあける */
+button,a.btn,a.ghost,[role=button]{touch-action:manipulation}
+.btn,.ghost{min-height:48px}
+.ghost{font-size:15px}
+.tabs button{min-height:48px;font-size:16px}
+.mchips button{min-height:48px;min-width:44px}
+.mchips{gap:8px}
+.kind button{min-height:48px}
+.days button{min-height:54px;min-width:60px}
+.times button{min-height:50px}
+.days,.times{gap:8px}
+.gyms button{min-height:60px}
+.seg button{min-height:44px;padding:6px 14px}
+.seg{gap:8px}
+.hday .ed{min-height:44px;min-width:60px;padding:6px 14px}
+.sheet .ghost{min-height:44px}
+.mdel{min-height:48px;padding:10px 0;margin-top:8px}
+.bk2 .acts{gap:10px}
+.bk2 .acts button{min-height:48px;font-size:15px}
+.rb{min-height:60px}
+.madd{min-height:50px}
+/* 入力：押しやすく、16px以上（iPhoneで入力時に画面が拡大しない大きさ） */
+input,textarea,select,.mealrow input,.ed select,.ed input[type=time],.ed input.dish{min-height:48px;font-size:16px}
+.sheet .num input{min-height:56px}
+input::placeholder,textarea::placeholder{color:#a89d84}
+/* 押せること・押したこと・押せないことが分かる */
+button:not(:disabled),.plan,a.btn,a.ghost,.g3 a{cursor:pointer}
+button:active:not(:disabled),a.btn:active,a.ghost:active,.g3 a:active{filter:brightness(1.18);transform:scale(.985)}
+button:disabled,.btn:disabled,.ghost:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f0d68c;outline-offset:2px}
+.bk2 .acts button:disabled{color:#9c9380}
+/* 読みにくい色を明るく */
+.tplan .pl .v.u,.pc.u{color:#a89d84}
+.pc.f{color:#b4a98f}
+@media (prefers-reduced-motion:reduce){button:active:not(:disabled),a.btn:active,a.ghost:active,.g3 a:active{transform:none}}
+</style>
 </head>
 <body>
 <header>GLOW UP.<small id="who">読み込み中…</small></header>
@@ -362,6 +570,7 @@ var MEALS3 = [['b','朝'],['l','昼'],['d','夕']];
 var BETA_ALL = Date.now() >= Date.parse('2026-12-08T00:00:00+09:00'), MDAY = '', HDN = 7;   // 12/8 0時から全員
 var PW = null, PD = null, PSTEP = 1, PWK = 0, PLAN_OPEN = false, PWARN = '', PSHEET = null;
 var ML = null, ED = null, ED_DEL = false;
+var PLAN_DONE = false, ML_DONE = false;   // perf：最初の通信（bundle）で予定・食事の記録を受け取ったら、もう一度は読みに行かない
 var PLAN_TRIED = false;   // v16.12 ML/ED＝食事の記録（1件ずつ）と直す画面
 function beta(){ return BETA_ALL || (D && String(D.name||'').replace(/\s/g,'')==='山本裕司'); }
 var WD = ['日','月','火','水','木','金','土'];
@@ -403,12 +612,20 @@ function callSend(action, q){
     throw e;
   });
 }
+/* port（12/16）：書き込み（記録・食事の直し／消し・予約・変更・キャンセルなど）のあとに、端末に保存した前回の画面（glowup_v2_cache）が古いまま出ないようにする。
+   書き込みを送る前に保存を消し、書き込みが終わるまでは保存し直さない。終わったら、いまの画面を保存し直す */
+var GU_WRITES={saveMeal:1,savePlanWeek:1,mealLogSave:1,mealLogDelete:1,saveGoal:1,saveWeight:1,book:1,cancel:1,cancelToday:1,reschedule:1,fastReport:1}, GU_WRITING=0;
+function guCacheDrop(){ try{ localStorage.removeItem('glowup_v2_cache'); }catch(e){} }
+function guWriteStart(action){ if(!GU_WRITES[action]) return false; GU_WRITING++; if(SNAP_T){ clearTimeout(SNAP_T); SNAP_T=0; } guCacheDrop(); return true; }
+function guWriteEnd(w){ if(!w) return; GU_WRITING=Math.max(0,GU_WRITING-1); if(!GU_WRITING) snapSoon(); }
 function call(action, params){
   var body = {action: action};
   if (params) for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) body[k] = params[k];
+  var w=guWriteStart(action);
   return fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), redirect:'follow', credentials:'omit', cache:'no-store'})
     .then(function(res){ if(!res.ok) throw new Error(NET_ERR); return res.text(); }, function(){ throw new Error(NET_ERR); })
-    .then(function(t){ var r; try{ r=JSON.parse(t); }catch(e){ throw new Error(NET_ERR); } if(!r||!r.ok) throw new Error((r&&r.error)||NET_ERR); return r.data; });
+    .then(function(t){ var r; try{ r=JSON.parse(t); }catch(e){ throw new Error(NET_ERR); } if(!r||!r.ok) throw new Error((r&&r.error)||NET_ERR); return r.data; })
+    .then(function(d){ guWriteEnd(w); return d; }, function(e){ guWriteEnd(w); throw e; });
 }
 function n1(v){ var x=Number(v); return isFinite(x)?(Math.round(x*10)/10):null; }
 function chg(v){ if(v==null||v==='') return ''; var x=Number(v); if(!isFinite(x)) return ''; return (x>0?'+':'')+ (Math.round(x*10)/10); }
@@ -575,7 +792,7 @@ function histDays(){
 /* ---------- v16.11 1週間の予定 ---------- */
 var PSLOT=[['b','朝',8],['l','昼',12.5],['d','夜',19]];
 function loadPlan(){
-  if(!TOKEN||!beta()||PENDING.p||PW) return;
+  if(!TOKEN||!beta()||PENDING.p||PW||PLAN_DONE) return;
   PENDING.p=true;
   call('planWeek',{token:TOKEN}).then(function(v){ PENDING.p=false; PLAN_TRIED=true; PW=(v&&v.enabled)?v:null; if(TAB==='kyou'&&(!ME||wantPlan())) render(); }).catch(function(){ PENDING.p=false; PLAN_TRIED=true; if(TAB==='kyou'&&!ME) render(); });
 }
@@ -713,7 +930,7 @@ function planCard(){
 /* ---------- v16.12 食事の記録（1件ずつ）・直す画面 ---------- */
 var SLOTS4=['朝食','昼食','夕食','間食'];
 function loadMeals(force){
-  if(!TOKEN||!beta()||PENDING.m||(ML&&!force)) return;
+  if(!TOKEN||!beta()||PENDING.m||(ML&&!force)||(ML_DONE&&!force)) return;
   PENDING.m=true;
   call('mealLogs',{token:TOKEN}).then(function(v){ PENDING.m=false; ML=(v&&v.enabled)?v:null; if(TAB==='kyou'&&!ED) render(); }).catch(function(){ PENDING.m=false; });
 }
@@ -1641,6 +1858,7 @@ function render(){
   if(note&&note!==LASTN&&!app.querySelector('.sheet')) window.scrollTo(0,0);   // 12/16：エラー・完了のお知らせは上に出るので、ボタンを押した人が見落とさないよう上にもどす
   LASTN=note; syncBar();
 
+  snapSoon();
 }
 
 function takeStoredIdToken(){
@@ -1715,7 +1933,7 @@ function loadSecondary(){
   loadPlan(); loadMeals();
   if(TAB==='book') loadSlots();
   else if(D&&(D.canBook||(D.zoom&&D.zoom.eligible))) setTimeout(loadSlots, 700);   // 予約タブを開く前に、空きを先に読んでおく（開いたらすぐ出る）
-  if(!T){
+  if(!T&&!beta()){   // perf：12/8から全員 beta なので、きょうの予定(trialToday)は使わない（無駄な通信をやめる）
     PENDING.t=true;
     within(call('trialToday',{token:TOKEN}).catch(function(){return null;}), 8000, 'trialToday').then(function(v){
       PENDING.t=false; T=v||null;
@@ -1761,6 +1979,39 @@ function loadSlots(){
   });
 }
 function retrySlots(){ SLERR=false; D.slots=null; GY=null; render(); loadSlots(); }
+/* perf：最初の通信（line+bundle）／前回の保存（localStorage）で受け取った 1週間の予定 と 食事の記録 を入れる */
+function applyBundle(p){
+  if(!p) return;
+  if(p.plan!=null){ PW=p.plan.enabled?p.plan:null; PLAN_TRIED=true; PLAN_DONE=true; }
+  else { PW=null; PLAN_DONE=false; PLAN_TRIED=false; }
+  if(p.mealLogs!=null){ ML=p.mealLogs.enabled?p.mealLogs:null; ML_DONE=true; }
+  else { ML=null; ML_DONE=false; }
+}
+/* perf：開くたびに、いまの画面のデータを端末に保存しておく。次に開いたとき、保存したものを先に出して、うしろで最新に入れ替える（localStorage は index.html と同じ glowup_v2_cache） */
+var SNAP_T=0;
+function snapNow(){ if(SNAP_T){ clearTimeout(SNAP_T); SNAP_T=0; snapWrite(); } }
+try{ window.addEventListener('pagehide', snapNow); document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='hidden') snapNow(); }); }catch(e){}
+function snapSoon(){
+  if(SNAP_T) return;
+  SNAP_T=setTimeout(function(){
+    SNAP_T=0;
+    snapWrite();
+  }, 1500);
+}
+function snapWrite(){
+    try{
+      if(!TOKEN||!D||STALE_NOTE||GU_WRITING) return;   // port：書き込みの途中は保存しない
+      var jst=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+      if(String(D.today||'')!==jst) return;
+      var m={}; for(var k in D) if(Object.prototype.hasOwnProperty.call(D,k)) m[k]=D[k];
+      m.slots=null;
+      if(m.zoom&&typeof m.zoom==='object'){ var z={}; for(var kz in m.zoom) if(Object.prototype.hasOwnProperty.call(m.zoom,kz)) z[kz]=m.zoom[kz]; z.slots=null; m.zoom=z; }
+      var o={t:Date.now(), me:m, trial:T||null};
+      if(PW) o.plan=PW; else if(PLAN_DONE) o.plan={enabled:false};
+      if(ML) o.mealLogs=ML; else if(ML_DONE) o.mealLogs={enabled:false};
+      localStorage.setItem('glowup_v2_cache', JSON.stringify(o));
+    }catch(e){}
+}
 function paintMe(me){
   if(!me){ var e=new Error('me'); e.step='me'; throw e; }
   D=me;
@@ -1771,6 +2022,7 @@ function applyFresh(p){
   TOKEN=p.token||'';
   if(p.me) D=p.me;
   if(p.trial) T=p.trial;
+  applyBundle(p);
   STALE_NOTE=''; STALE_ERR='';
   render();
   loadSecondary();
@@ -1786,6 +2038,7 @@ function boot(){
     TOKEN='';
     D=pre.me||null;
     if(pre.trial) T=pre.trial;
+    if(pre.plan||pre.mealLogs) applyBundle(pre);   // perf：前回の保存で、予定・食事の記録もすぐ出す
     STALE_NOTE='最新の情報に更新しています…';
     render();
     window.__glowupV2Fresh=function(p){ applyFresh(p); };
@@ -1800,6 +2053,7 @@ function boot(){
     AUTH_PATH='preauth';
     TOKEN=pre.token;
     if(pre.trial) T=pre.trial;
+    if(pre.plan||pre.mealLogs) applyBundle(pre);
     if(pre.me){
       D=pre.me;
       render();
