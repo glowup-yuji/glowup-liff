@@ -503,6 +503,9 @@ button,a.btn,a.ghost,[role=button]{touch-action:manipulation}
 .tabs button{min-height:48px;font-size:16px}
 .mchips button{min-height:48px;min-width:44px}
 .mchips{gap:8px}
+/* 12/17：食事の記録の日付7つ（右端「きょう」）を、どのスマホ幅（320〜430px）でも枠の中に等幅で収める */
+.mchips{gap:clamp(3px,1.3vw,8px)}
+.mchips button{flex:1 1 0;min-width:0;padding:6px 0;box-sizing:border-box;overflow:hidden;white-space:nowrap;font-size:clamp(11px,3.3vw,13.5px);letter-spacing:-.04em}
 .kind button{min-height:48px}
 .days button{min-height:54px;min-width:60px}
 .times button{min-height:50px}
