@@ -354,6 +354,13 @@ html.gu-enroll button:focus-visible,html.gu-enroll a:focus-visible,html.gu-enrol
 @keyframes gubspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#gubusy .s{animation-duration:2.4s}}
 </style>
+<style id="gu-layout">/* 12/17：枠からのはみ出しを直す（見た目だけ。動きは変えません） */
+/* ⑤ 申込み・無料体験の確認：長いメールアドレスなどが枠の右からはみ出していた */
+.kv{grid-template-columns:7em minmax(0,1fr)}
+.kv>div{min-width:0;overflow-wrap:anywhere}
+/* ⑥ 古いマイページのタブ：320pxで「体重・体脂肪」の文字が切れていた */
+#tabsbar .subtabs button{font-size:clamp(10.5px,3.4vw,12px)}
+</style>
 </head><body><div id="busybar"></div><div id="topbar"><header>GLOW UP.<div class="who" id="who"></div></header><div id="flash" style="max-width:560px;margin:0 auto;padding:12px 16px 0"></div><div id="tabsbar"></div></div><main id="app"><div class="waitbox"><span class="spin"></span>読み込んでいます…</div><div class="skel s"></div><div class="skel l"></div><div class="skel"></div><div class="skel"></div></main>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
