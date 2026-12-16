@@ -535,6 +535,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pc.f{color:#b4a98f}
 @media (prefers-reduced-motion:reduce){button:active:not(:disabled),a.btn:active,a.ghost:active,.g3 a:active{transform:none}}
 </style>
+<style id="gu-layout">/* 12/17：枠からのはみ出し・左右のずれを直す（見た目だけ。動きは変えません） */
+/* ① 食事を追加・記録を直す：日付と時間を同じ幅・同じ高さに。iPhoneでは時間の欄が縮まず右にはみ出していた */
+.two>div{flex:1 1 0;min-width:0}.ed .two>div:first-child{flex-grow:1.35}
+.ed select,.ed input[type=time]{display:block;width:100%;min-width:0;max-width:100%;height:48px;line-height:normal;font-size:clamp(13px,4.1vw,17px);padding-left:6px;padding-right:6px}
+.ed input[type=time]{-webkit-appearance:none;appearance:none}
+.ed input[type=time]::-webkit-date-and-time-value{text-align:center;min-height:1.2em}
+/* ② 食事の記録：料理名の行に、予約完了画面用の余白（.dn）が入って内側にずれていた */
+.mitem .dn{padding:0;text-align:left}
+/* ③ 1週間の予定：左の日付がマスにくっつかないように、日付の幅に合わせる */
+.pg{grid-template-columns:max-content repeat(3,minmax(0,1fr));column-gap:6px}
+/* ④ 過去の成績：「ファスティング」「ケトジェニック」が途中で折り返さないように */
+.ebar span{width:auto;min-width:7.2em;white-space:nowrap}
+</style>
 </head>
 <body>
 <header>GLOW UP.<small id="who">読み込み中…</small></header>
