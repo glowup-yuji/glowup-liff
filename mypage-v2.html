@@ -571,6 +571,7 @@ var BETA_ALL = Date.now() >= Date.parse('2026-12-08T00:00:00+09:00'), MDAY = '',
 var PW = null, PD = null, PSTEP = 1, PWK = 0, PLAN_OPEN = false, PWARN = '', PSHEET = null;
 var ML = null, ED = null, ED_DEL = false;
 var PLAN_DONE = false, ML_DONE = false;   // perf：最初の通信（bundle）で予定・食事の記録を受け取ったら、もう一度は読みに行かない
+var PREVDAY = false;   // perf2：前の日に保存した画面を先に出している（最新が来るまで）
 var PLAN_TRIED = false;   // v16.12 ML/ED＝食事の記録（1件ずつ）と直す画面
 function beta(){ return BETA_ALL || (D && String(D.name||'').replace(/\s/g,'')==='山本裕司'); }
 var WD = ['日','月','火','水','木','金','土'];
@@ -792,9 +793,9 @@ function histDays(){
 /* ---------- v16.11 1週間の予定 ---------- */
 var PSLOT=[['b','朝',8],['l','昼',12.5],['d','夜',19]];
 function loadPlan(){
-  if(!TOKEN||!beta()||PENDING.p||PW||PLAN_DONE) return;
+  if(!TOKEN||!beta()||PENDING.p||((PW||PLAN_DONE)&&!REFRESH.p)) return;
   PENDING.p=true;
-  call('planWeek',{token:TOKEN}).then(function(v){ PENDING.p=false; PLAN_TRIED=true; PW=(v&&v.enabled)?v:null; if(TAB==='kyou'&&(!ME||wantPlan())) render(); }).catch(function(){ PENDING.p=false; PLAN_TRIED=true; if(TAB==='kyou'&&!ME) render(); });
+  call('planWeek',{token:TOKEN}).then(function(v){ PENDING.p=false; REFRESH.p=false; PLAN_TRIED=true; PW=(v&&v.enabled)?v:null; if(TAB==='kyou'&&(!ME||wantPlan())) render(); }).catch(function(){ PENDING.p=false; if(REFRESH.p&&(PW||PLAN_TRIED)){ REFRESH.p=false; PLAN_DONE=true; return; } REFRESH.p=false; PLAN_TRIED=true; if(TAB==='kyou'&&!ME) render(); });
 }
 /* 朝のメッセージ・土曜のお知らせから：plan=1 今週の予定、plan=2 来週の予定 を開く */
 function wantPlan(){
@@ -930,9 +931,9 @@ function planCard(){
 /* ---------- v16.12 食事の記録（1件ずつ）・直す画面 ---------- */
 var SLOTS4=['朝食','昼食','夕食','間食'];
 function loadMeals(force){
-  if(!TOKEN||!beta()||PENDING.m||(ML&&!force)||(ML_DONE&&!force)) return;
+  if(!TOKEN||!beta()||PENDING.m||(((ML&&!force)||(ML_DONE&&!force))&&!(REFRESH.m&&!force))) return;
   PENDING.m=true;
-  call('mealLogs',{token:TOKEN}).then(function(v){ PENDING.m=false; ML=(v&&v.enabled)?v:null; if(TAB==='kyou'&&!ED) render(); }).catch(function(){ PENDING.m=false; });
+  call('mealLogs',{token:TOKEN}).then(function(v){ PENDING.m=false; REFRESH.m=false; ML=(v&&v.enabled)?v:null; if(TAB==='kyou'&&!ED) render(); }).catch(function(){ PENDING.m=false; if(REFRESH.m){ REFRESH.m=false; ML_DONE=true; } });
 }
 function mlDays(){ var t=(ML&&ML.today)||todayOf(); if(!t) return []; var p=String(t).split('-'), out=[]; for(var i=6;i>=0;i--){ var d=new Date(+p[0],+p[1]-1,+p[2]-i); out.push(d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)); } return out; }
 function mlLast(){
@@ -1847,6 +1848,7 @@ function render(){
   var html='';
   if(TAB==='graph') html=viewGraph();
   else if(TAB==='book') html=viewBook()+((DONE||(D&&D.upcoming&&D.upcoming.length))?staffTelCard():'');
+  else if(PREVDAY && STALE_NOTE && !STALE_ERR && TAB==='kyou') html='<div class="center muted"><div class="waitbox"><span class="spin"></span>読み込んでいます…</div><div class="gsk"></div><div class="gsk"></div></div>';   // perf2：前の日の「きょう」は見せない
   else html=viewKyou();
   if(STALE_NOTE) html='<p class="muted" id="glowup-updating">'+esc(STALE_NOTE)+'</p>'+html;
   if(STALE_ERR) html='<div class="err">'+esc(OPEN_ERR)+'</div><div style="font-size:12px;color:#6b655b">'+esc(STALE_ERR)+'</div>'+html;
@@ -1980,11 +1982,14 @@ function loadSlots(){
 }
 function retrySlots(){ SLERR=false; D.slots=null; GY=null; render(); loadSlots(); }
 /* perf：最初の通信（line+bundle）／前回の保存（localStorage）で受け取った 1週間の予定 と 食事の記録 を入れる */
+var REFRESH={p:false,m:false};   // perf2：前回の保存の予定・食事の記録を出したまま、裏で最新を読み直している
 function applyBundle(p){
   if(!p) return;
-  if(p.plan!=null){ PW=p.plan.enabled?p.plan:null; PLAN_TRIED=true; PLAN_DONE=true; }
+  if(p.plan!=null){ PW=p.plan.enabled?p.plan:null; PLAN_TRIED=true; PLAN_DONE=true; REFRESH.p=false; }
+  else if(PW||PLAN_DONE){ REFRESH.p=true; PLAN_DONE=false; }   // perf2：サーバーが一緒に返さないときは、出している前回の予定を消さずに裏で読み直す
   else { PW=null; PLAN_DONE=false; PLAN_TRIED=false; }
-  if(p.mealLogs!=null){ ML=p.mealLogs.enabled?p.mealLogs:null; ML_DONE=true; }
+  if(p.mealLogs!=null){ ML=p.mealLogs.enabled?p.mealLogs:null; ML_DONE=true; REFRESH.m=false; }
+  else if(ML||ML_DONE){ REFRESH.m=true; ML_DONE=false; }   // perf2：同上（食事の記録）
   else { ML=null; ML_DONE=false; }
 }
 /* perf：開くたびに、いまの画面のデータを端末に保存しておく。次に開いたとき、保存したものを先に出して、うしろで最新に入れ替える（localStorage は index.html と同じ glowup_v2_cache） */
@@ -2019,6 +2024,7 @@ function paintMe(me){
   loadSecondary();
 }
 function applyFresh(p){
+  PREVDAY=false;
   TOKEN=p.token||'';
   if(p.me) D=p.me;
   if(p.trial) T=p.trial;
@@ -2039,6 +2045,7 @@ function boot(){
     D=pre.me||null;
     if(pre.trial) T=pre.trial;
     if(pre.plan||pre.mealLogs) applyBundle(pre);   // perf：前回の保存で、予定・食事の記録もすぐ出す
+    PREVDAY=!!pre.prevDay;   // perf2：前の日の保存なら「きょう」の中身は最新が来るまで出さない
     STALE_NOTE='最新の情報に更新しています…';
     render();
     window.__glowupV2Fresh=function(p){ applyFresh(p); };
