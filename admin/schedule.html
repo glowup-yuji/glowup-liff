@@ -109,7 +109,16 @@ html[data-theme="B"]{--gold:#22d3ee;--ink:#e6f1ff;--muted:#8ea4c2;--line:#22385a
 html[data-theme="C"]{--gold:#2563eb;--ink:#111111;--muted:#6b7280;--line:#e5e7eb;--bg:#f7f7f7;--fast:#ffffff;--fastbg:#111111;--eat:#1f2937;--eatbg:#e5e7eb;--miss:#dc2626;--missbg:#ffffff;--surface:#ffffff;--headbg:#111111;--headfg:#ffffff;--pribg:#111111;--prifg:#ffffff;--demobg:#ffffff;--demoline:#d1d5db;--demofg:#374151;--demobadge:#111111;--demobadgefg:#ffffff;--okline:#d1d5db;--okbg:#ffffff;--partline:#d1d5db;--partbg:#ffffff;--missline:#fca5a5;--nbg:#f3f4f6;--nfg:#c4c8ce;--missdash:#ef4444;--kbg:#2563eb;--kfg:#ffffff;--hrowbg:#fafafa;--todaybg:#eff4ff;--todayfg:#1d4ed8;--we:#6b7280;--editdot:#2563eb;--faston:#111111;--fastonfg:#ffffff;--eaton:#4b5563;--eatonfg:#ffffff;--non:#9ca3af;--nonfg:#ffffff;--hintfg:#1d4ed8;--hintbg:#eff4ff;--hintline:#c7d7fb;color-scheme:light}
 /* D チャコール×ライム */
 html[data-theme="D"]{--gold:#a3e635;--ink:#f3f4f6;--muted:#9ca3af;--line:#3a3f46;--bg:#1c1f23;--fast:#1a2e05;--fastbg:#a3e635;--eat:#fde68a;--eatbg:#3b3524;--miss:#fca5a5;--missbg:rgba(248,113,113,.14);--surface:#262a2f;--headbg:#111315;--headfg:#a3e635;--pribg:#a3e635;--prifg:#111315;--demobg:#22271c;--demoline:#4d5f2a;--demofg:#d9f99d;--demobadge:#a3e635;--demobadgefg:#111315;--okline:#5b7a22;--okbg:#242a1f;--partline:#6b6238;--partbg:#2a2820;--missline:#7f3b3b;--nbg:#2f343a;--nfg:#6b7280;--missdash:#b45454;--kbg:#111315;--kfg:#a3e635;--hrowbg:#21252a;--todaybg:rgba(163,230,53,.08);--todayfg:#bef264;--we:#fca5a5;--editdot:#60a5fa;--faston:#a3e635;--fastonfg:#1a2e05;--eaton:#fbbf24;--eatonfg:#1c1f23;--non:#4b5563;--nonfg:#ffffff;--hintfg:#d9f99d;--hintbg:#22271c;--hintline:#4d5f2a;color-scheme:dark}
-</style></head><body>
+</style><style id="gu-busy">/* 12/16：押したあと、画面の真ん中に大きく「処理中」（マイページと同じ見た目）。うしろを暗くして二度押しも防ぐ */
+#gubusy{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(11,10,8,.42);touch-action:none}
+#gubusy.on{display:flex}
+#gubusy .c{background:#0b0a08;color:#fff;border:1px solid #3a3222;border-radius:22px;padding:28px 26px 24px;min-width:min(240px,80vw);max-width:86vw;box-shadow:0 14px 44px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+#gubusy .s{width:46px;height:46px;border:5px solid #6b5a1f;border-top-color:#d4af37;border-radius:50%;animation:gubspin .9s linear infinite}
+#gubusy .t{font-size:20px;font-weight:800;line-height:1.45;letter-spacing:.02em}
+@keyframes gubspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#gubusy .s{animation-duration:2.4s}}
+</style>
+</head><body>
 <header><b>GLOW UP. 管理</b><span id="headlink"></span></header>
 <main>
 <div id="demo"></div>
@@ -322,6 +331,15 @@ function openEd(id,dt){var c=custOf(id);if(!c)return;var v=dayOf(c,dt)||SL.day({
  if(v.dup)ED.lock='この日は「予定」シートに同じ日の行が2つあります。シートで1行にしてから直してください（表には、お客様に見えている下の行を出しています）。';
  else if(!canEdit(dt))ED.lock='この日は直せる範囲（'+SL.md(W().editFrom)+'〜'+SL.md(W().editTo)+'）の外です。見るだけです。';
  drawEd();$('mask').classList.add('on');}
+/* 12/16：画面の真ん中に大きく「処理中」を出す（txt が空なら消す） */
+function guBusyShow(txt){
+  try{
+    var el=document.getElementById('gubusy');
+    if(!el){ if(!txt) return; el=document.createElement('div'); el.id='gubusy'; el.setAttribute('role','status'); el.setAttribute('aria-live','assertive'); el.innerHTML='<div class="c"><span class="s"></span><span class="t"></span></div>'; (document.body||document.documentElement).appendChild(el); }
+    if(txt){ el.querySelector('.t').textContent=txt; el.classList.add('on'); } else el.classList.remove('on');
+  }catch(e){}
+}
+setInterval(function(){ guBusyShow(SAVING?'保存しています…':''); },300);
 function closeEd(){if(SAVING)return;$('mask').classList.remove('on');ED=null;}
 function drawEd(){
  var h='<h3>'+esc(ED.name)+' 様　'+SL.md(ED.date)+'（'+SL.wd(ED.date)+'）の予定</h3><div class="muted">朝・昼・夜をえらんで「保存」を押してください。</div>';
@@ -351,7 +369,7 @@ function applyDay(id,date,r){var w=WEEKS[SL.mondayOf(date)];if(!w)return;var c=n
 function saveEd(){
  var e=ED;
  if(DEMO){applyDay(e.id,e.date,e.v);EDITED[e.id+'|'+e.date]=1;$('mask').classList.remove('on');ED=null;render();toast('見本に反映しました（保存はしていません）');return;}
- SAVING=true;e.err='';drawEd();
+ SAVING=true;e.err='';drawEd();guBusyShow('保存しています…');
  call('adminSaveScheduleDay',{cid:e.id,date:e.date,plan:e.v}).then(function(r){
   SAVING=false;applyDay(e.id,e.date,r);if(r&&r.changed)EDITED[e.id+'|'+e.date]=1;$('mask').classList.remove('on');ED=null;render();
   toast(r&&r.changed?'保存しました':'変更はありませんでした');
