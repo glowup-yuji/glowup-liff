@@ -537,10 +537,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </style>
 <style id="gu-layout">/* 12/17：枠からのはみ出し・左右のずれを直す（見た目だけ。動きは変えません） */
 /* ① 食事を追加・記録を直す：日付と時間を同じ幅・同じ高さに。iPhoneでは時間の欄が縮まず右にはみ出していた */
-.two>div{flex:1 1 0;min-width:0}.ed .two>div:first-child{flex-grow:1.35}
-.ed select,.ed input[type=time]{display:block;width:100%;min-width:0;max-width:100%;height:48px;line-height:normal;font-size:clamp(13px,4.1vw,17px);padding-left:6px;padding-right:6px}
+.two>div{flex:1 1 0;min-width:0}.ed .two>div:first-child{flex-grow:1.7}
+.ed select,.ed input[type=time]{display:block;width:100%;min-width:0;max-width:100%;height:48px;line-height:normal;font-size:16px;padding-left:5px;padding-right:5px}
+/* 12/17 追加：時間の文字が上に寄る（iPhoneは時間欄の文字を、中身を上下中央に置く並べ方で真ん中にしている。上の display:block でそれが外れ、文字が上に寄っていた）→ iPhoneだけ、本来の並べ方（flex・上下中央）に戻す（Androidは元から真ん中なので変えない） */
 .ed input[type=time]{-webkit-appearance:none;appearance:none}
-.ed input[type=time]::-webkit-date-and-time-value{text-align:center;min-height:1.2em}
+.ed input[type=time]::-webkit-date-and-time-value{text-align:center;min-height:1.2em;color:inherit}
+@supports (-webkit-touch-callout:none){.ed input[type=time]{display:flex;align-items:center}.ed input[type=time]::-webkit-date-and-time-value{width:100%}}
+/* 幅370px未満（iPhone SEなど）は、文字を16pxのまま（小さいと入力時に画面が拡大する）日付と時間を2段に */
+@media (max-width:369px){.ed .two{flex-direction:column;gap:10px}.ed .two>div,.ed .two>div:first-child{flex:none;width:100%}}
 /* ② 食事の記録：料理名の行に、予約完了画面用の余白（.dn）が入って内側にずれていた */
 .mitem .dn{padding:0;text-align:left}
 /* ③ 1週間の予定：左の日付がマスにくっつかないように、日付の幅に合わせる */
