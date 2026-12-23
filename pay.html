@@ -28,8 +28,8 @@
 (function () {
   // GLOW UP. 予約システム（Apps Script）。今までのリンクと同じウェブアプリに、StripeのURLだけを聞く
   var API = 'https://script.google.com/macros/s/AKfycbytwXgcklFUqBaWNb2P67plc8RXNIUmHkgx6Ckzao75rlsbQpm8i9BlVioV43IEg3lM/exec';
-  var t = '';
-  try { t = (new URLSearchParams(location.search).get('t') || '').trim(); } catch (e) { t = ''; }
+  var t = '', r = '';
+  try { var qs = new URLSearchParams(location.search); t = (qs.get('t') || '').trim(); r = (qs.get('r') || '').trim(); } catch (e) { t = ''; r = ''; }
   var card = /c$/i.test(t);
   var $ = function (id) { return document.getElementById(id); };
   var done = false;
@@ -44,6 +44,18 @@
     document.title = 'GLOW UP. カード登録';
     $('msg').textContent = 'カード登録のページ（Stripe）を準備しています…';
     $('goa').textContent = 'カード登録へ進む';
+  }
+  // Stripe から戻ってきたとき（払い終わり・キャンセル）。今までの /exec の完了画面と同じ文
+  var DONE = {
+    pay_done: ['GLOW UP. お支払い', 'お支払いありがとうございます！\nGLOW UP.公式LINEでご連絡します。'],
+    pay_cancel: ['GLOW UP. お支払い', 'お支払いをキャンセルしました。\n同じリンクから、もう一度お試しできます。'],
+    card_done: ['GLOW UP. カード登録', 'カードのご登録ありがとうございます！'],
+    card_cancel: ['GLOW UP. カード登録', 'カードのご登録をキャンセルしました。\n同じリンクから、もう一度お試しできます。']
+  };
+  if (r && !t) {
+    if (Object.prototype.hasOwnProperty.call(DONE, r)) { document.title = DONE[r][0]; show(DONE[r][1], false); }
+    else show('GLOW UP.公式LINEでご連絡ください。', false);
+    return;
   }
   if (!/^[a-f0-9]{20,40}[spc]$/i.test(t)) { show('このリンクは正しくありません。GLOW UP.公式LINEでご連絡ください。', false); return; }
   var slow = setTimeout(function () { if (!done) $('msg').textContent += '\n（少し時間がかかっています。このままお待ちください）'; }, 12000);
