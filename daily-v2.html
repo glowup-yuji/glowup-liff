@@ -1,0 +1,301 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GLOW UP. 朝の記録（まとめて入力）</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="preconnect" href="https://static.line-scdn.net" crossorigin>
+<link rel="preconnect" href="https://api.line.me">
+<style>
+:root{--gold:#b08d2e;--ink:#1d1b18;--muted:#6b655b;--line:#e6dfd0;--bg:#faf8f3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;line-height:1.6}
+header{background:#0b0a08;color:#d4af37;text-align:center;padding:14px;font-family:Georgia,serif;letter-spacing:.2em;font-size:20px}
+header small{display:block;font-family:-apple-system,"Hiragino Sans",sans-serif;letter-spacing:.05em;font-size:12px;color:#cbb77a}
+main{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:19px;margin:4px 0 4px}.muted{color:var(--muted);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+label.q{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.num{display:flex;align-items:center;gap:6px}
+.num input{font:inherit;font-size:22px;font-weight:700;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:center}
+.num span{color:var(--muted);font-size:14px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.scale button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 0 6px;cursor:pointer;line-height:1.2}
+.scale button b{display:block;font-size:20px}.scale button small{display:block;font-size:10.5px;color:var(--muted)}
+.scale button.on{background:var(--gold);border-color:var(--gold);color:#fff}.scale button.on small{color:#fff}
+textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.pri{font:inherit;border:0;border-radius:10px;background:#0b0a08;color:#fff;width:100%;padding:15px;font-weight:700;font-size:16px;cursor:pointer}
+.pri:disabled{opacity:.5}.ghost{font:inherit;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%;padding:12px;margin-top:8px;cursor:pointer}
+.err{color:#b3261e;font-size:14px;margin:8px 0}.done{text-align:center;padding:24px 8px}.done .big{font-size:40px}
+.center{text-align:center;padding:40px 0}
+</style><style id="gu-busy">/* 12/16：押したあと、画面の真ん中に大きく「処理中」（マイページと同じ見た目）。うしろを暗くして二度押しも防ぐ */
+#gubusy{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(11,10,8,.42);touch-action:none}
+#gubusy.on{display:flex}
+#gubusy .c{background:#0b0a08;color:#fff;border:1px solid #3a3222;border-radius:22px;padding:28px 26px 24px;min-width:min(240px,80vw);max-width:86vw;box-shadow:0 14px 44px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+#gubusy .s{width:46px;height:46px;border:5px solid #6b5a1f;border-top-color:#d4af37;border-radius:50%;animation:gubspin .9s linear infinite}
+#gubusy .t{font-size:20px;font-weight:800;line-height:1.45;letter-spacing:.02em}
+@keyframes gubspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#gubusy .s{animation-duration:2.4s}}
+</style>
+<style>
+/* 案B（GU-64）：前回値ステッパー＋4項目まとめて入力 */
+.prev{font-size:13px;color:var(--muted);margin:0 0 6px}
+.now{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--muted)}
+.now b{font-size:24px;color:var(--ink)}.now b.chg{color:var(--gold)}.now i{font-style:normal;font-size:13px}.now i.chg{color:var(--gold);font-weight:700}
+.stp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 8px}
+.stp button,.tog{font:inherit;font-weight:700;font-size:16px;border:1px solid var(--line);background:#f6eedb;border-radius:10px;padding:10px 0;cursor:pointer;color:var(--ink)}
+.stp button:disabled{opacity:.4}
+.tog{width:100%;font-size:14px;padding:9px 0;margin-top:2px;background:#fff}.tog.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.num input:disabled{background:#f3f1ec;color:#aaa}
+.hint{font-size:12px;color:var(--muted);margin:4px 0 0}
+.lab{font-size:11px;color:var(--muted);margin:5px 0 0}
+.go{background:var(--gold)}
+.num span{min-width:1.6em}   /* 案B：kg と % で入力欄の幅をそろえる */
+.err{white-space:pre-line}
+</style>
+</head><body>
+<header>GLOW UP.<small>朝の記録（まとめて入力）</small></header>
+<main id="app"></main>
+<script>
+/* 朝の記録 案B（試作 GU-64）：前回値ステッパー＋4項目まとめて入力
+   - 体重・体脂肪率：前回の値を基準に表示し、-0.5/-0.1/+0.1/+0.5 で待ち時間なしに増減（0.1単位の整数で計算するので誤差なし）。手入力もそのまま。
+   - 体脂肪率は「今日は測っていない」で送らない（空で保存）。
+   - 体調・空腹感は今の画面と同じ 1〜5（同じラベル）。ひとこと（任意）。
+   - 保存は今と同じ形（体重記録タブ：体重・体脂肪率・ひとこと「体調N・空腹感N／メモ」）。
+     API は saveMorning（中身は saveWeight と同じ f）→ 使えなければ saveWeight に切りかえる（LINEの「記録しました」1通だけ出ない）。
+   - 開くのは daily.html?v=2（うーじさんの朝カードだけがこのリンク）。ほかのお客様の画面・URLは今のまま。 */
+/*CORE-START*/
+var MD = (function () {
+  var W = { min: 20, max: 300 }, F = { min: 1, max: 70 };   // 今の parseWeight_ と同じ範囲
+  var COND = [[1,'悪い'],[2,'やや悪い'],[3,'ふつう'],[4,'良い'],[5,'とても良い']];
+  var HUNG = [[1,'ない'],[2,'少し'],[3,'ふつう'],[4,'強い'],[5,'とても強い']];
+  function norm(s) { return String(s == null ? '' : s).replace(/[０-９]/g, function (c) { return String('０１２３４５６７８９'.indexOf(c)); }).replace(/[．。，,]/g, '.').replace(/\s+/g, ''); }
+  /* 文字や数 → 0.1単位の整数（62.4 → 624）。数でなければ null */
+  function toT(v) { var s = norm(v); if (!/^\d{1,3}(\.\d*)?$/.test(s)) return null; return Math.round(parseFloat(s) * 10); }
+  function fmt(t) { return t == null ? '' : (t / 10).toFixed(1); }
+  function inRange(t, k) { var r = k === 'f' ? F : W; return t != null && t >= r.min * 10 && t <= r.max * 10; }
+  function step(t, d, k) { if (t == null) return null; var n = t + d; var r = k === 'f' ? F : W; return Math.max(r.min * 10, Math.min(r.max * 10, n)); }
+  function parseNote(n) { n = String(n || ''); var o = { c: 0, h: 0, memo: n }; var m = n.match(/^体調([1-5])・空腹感([1-5])(?:／([\s\S]*))?$/); if (m) { o.c = +m[1]; o.h = +m[2]; o.memo = m[3] || ''; } return o; }
+  function buildNote(c, h, memo) { var t = '体調' + c + '・空腹感' + h; var m = String(memo || '').trim(); return m ? (t + '／' + m).slice(0, 200) : t; }
+  /* 記録の一覧（新しい順でも古い順でも）→ 前回（今日より前でいちばん新しい日）と今日の記録 */
+  function prevFrom(entries, today) {
+    var list = (entries || []).filter(function (e) { return e && /^\d{4}-\d{2}-\d{2}$/.test(String(e.date || '')); })
+      .slice().sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+    var out = { w: null, f: null, fHabit: false, today: null };
+    list.forEach(function (e) {
+      var w = toT(e.weight), f = (e.fat === '' || e.fat == null) ? null : toT(e.fat);
+      if (e.date === today) { if (!out.today) out.today = { w: w, f: f, note: String(e.note || '') }; return; }
+      if (e.date > today) return;
+      if (!out.w && w != null) { out.w = { t: w, date: e.date }; out.fHabit = f != null; }   // 前回の日に体脂肪率もあれば、今日もその値から始める
+      if (!out.f && f != null) out.f = { t: f, date: e.date };
+    });
+    return out;
+  }
+  /* 画面の最初の値：今日の記録があればそれ、なければ前回の値から始める */
+  function initState(p) {
+    var S = { wT: null, fT: null, fNone: false, c: 0, h: 0, memo: '', fBad: false };
+    if (p.today) {
+      S.wT = p.today.w; S.fT = p.today.f; S.fNone = p.today.f == null;
+      var n = parseNote(p.today.note); S.c = n.c; S.h = n.h; S.memo = n.memo;
+    } else {
+      S.wT = p.w ? p.w.t : null;
+      if (p.f && p.fHabit) S.fT = p.f.t; else S.fNone = !!p.f;   // 前回の日に体脂肪率がなければ「今日は測っていない」から（古い値をそのまま送らない）
+    }
+    return S;
+  }
+  function md(d) { var p = String(d || '').split('-'); return p.length === 3 ? (+p[1]) + '/' + (+p[2]) : ''; }
+  function prevText(p, k) { var x = k === 'f' ? p.f : p.w; var u = k === 'f' ? '%' : 'kg'; return x ? '前回 ' + fmt(x.t) + u + '（' + md(x.date) + '）' : '前回の記録はありません'; }
+  /* 「→ 今回 62.9kg（+0.5）」の部分 */
+  function diff(p, k, t) {
+    var x = k === 'f' ? p.f : p.w;
+    if (t == null || !x) return { text: '', chg: t != null && !x };
+    var d = t - x.t;
+    return { text: d === 0 ? '（同じ）' : '（' + (d > 0 ? '+' : '-') + fmt(Math.abs(d)) + '）', chg: d !== 0 };
+  }
+  function validate(S) {
+    if (!inRange(S.wT, 'w')) return '体重を入れてください（例：62.4）。';
+    if (!S.fNone && (S.fBad || (S.fT != null && !inRange(S.fT, 'f')))) return '体脂肪率は 1〜70 の数字で入れてください（測っていなければ「今日は測っていない」）。';
+    if (!S.c) return '体調を 1〜5 から選んでください。';
+    if (!S.h) return '空腹感を 1〜5 から選んでください。';
+    return '';
+  }
+  /* 送る中身：今の saveWeight と同じ f（date / weight / fat / note） */
+  function payload(S, today) { return { date: today, weight: fmt(S.wT), fat: (S.fNone || S.fT == null) ? '' : fmt(S.fT), note: buildNote(S.c, S.h, S.memo) }; }
+  function doneText(S) { var p = payload(S, ''); return '体重 ' + p.weight + 'kg' + (p.fat ? '・体脂肪率 ' + p.fat + '%' : '') + '\n体調 ' + S.c + '・空腹感 ' + S.h; }
+  return { W: W, F: F, COND: COND, HUNG: HUNG, toT: toT, fmt: fmt, inRange: inRange, step: step, parseNote: parseNote, buildNote: buildNote,
+    prevFrom: prevFrom, initState: initState, prevText: prevText, diff: diff, validate: validate, payload: payload, doneText: doneText, md: md };
+})();
+/*CORE-END*/
+
+var DEF_LIFF = '2012605802-7XWt8wqw';   // daily.html と同じ
+var API_URL = 'https://script.google.com/macros/s/AKfycbytwXgcklFUqBaWNb2P67plc8RXNIUmHkgx6Ckzao75rlsbQpm8i9BlVioV43IEg3lM/exec';
+var NET_ERR = '通信がうまくいきませんでした。電波のよいところで、もう一度お試しください。';
+var OPEN_ERR = 'LINEの確認ができませんでした。公式LINEのトークから、もう一度開いてください。';
+var CK = 'glowup_daily_v2';   // daily.html と同じ（お客様の鍵を共有）
+var CKP = 'glowup_daily_v2b_prev';   // 案B：前回の値をこの端末に覚える（開いた瞬間に出すため）
+var P = { w: null, f: null, fHabit: false, today: null }, S = MD.initState(P), TOUCH = { w: false, f: false };   // 触ったかどうかは欄ごと（体調・空腹感・ひとことは、選んだ／書いたかで見る）
+var RAW = { w: null, f: null };
+var LOADED = false, TODAY_NEW = false, SENDING = false;   // SENDING：実際に送り始めてから終わるまで   // サーバーの記録（今日の分を含む）を読み終えたか／読んだら今朝の記録が新しく見つかったか   // 数にできない文字を入れたとき、その文字をそのまま欄に残す
+var BUSY = false, ERR = '', DONE = null, FATAL = '';
+var TODAY = jstToday(), DEMO = (function () { var m = location.search.match(/[?&]demo=(\w+)/); return m ? m[1] : ''; })();
+var AUTH = null;
+function qp(n){try{var q=new URLSearchParams(location.search);var v=q.get(n);if(v)return v;var st=q.get('liff.state');if(st){var i=st.indexOf('?');if(i>=0)return new URLSearchParams(st.slice(i+1)).get(n);}}catch(e){}return null;}
+var LIFF_ID = (function(){var v=qp('lid');return /^\d{6,}-[A-Za-z0-9]{6,}$/.test(v||'')?v:DEF_LIFF;})();
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function jstToday(){var d=new Date(Date.now()+9*3600000);return d.toISOString().slice(0,10);}
+function load(k){try{return JSON.parse(localStorage.getItem(k||CK)||'{}')||{};}catch(e){return {};}}
+function store(o,k){try{localStorage.setItem(k||CK,JSON.stringify(o));}catch(e){}}
+function call(action, params){
+  var body = {action: action};
+  if (params) for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) body[k] = params[k];
+  return fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), redirect:'follow', credentials:'omit', cache:'no-store'})
+    .then(function(res){ if(!res.ok) throw new Error(NET_ERR); return res.text(); }, function(){ throw new Error(NET_ERR); })
+    .then(function(t){ var r; try{ r=JSON.parse(t); }catch(e){ throw new Error(NET_ERR); } if(!r||!r.ok){ var er=new Error((r&&r.error)||NET_ERR); er.server=true; throw er; } return r.data; });
+}
+/* 前回の値を入れる（まだ何も触っていないときだけ。触ったあとは前回の表示だけ新しくする） */
+/* 前回の値を入れる。触っていない欄だけ新しい値にする（体重を動かしていれば体重はそのまま・書きかけのひとことも消さない） */
+function applyEntries(entries, today, cache){
+  if(SENDING||DONE){ if(cache!==false)LOADED=true; return; }   // 送り始めたあと・保存後に届いた古い一覧では、画面も端末の控えも変えない（送る前の待ちのあいだは入れる）
+  keep();
+  var hadToday=!!P.today;
+  if(today&&/^\d{4}-\d{2}-\d{2}$/.test(today))TODAY=today;
+  P=MD.prevFrom(entries,TODAY);
+  var n=MD.initState(P);
+  if(!TOUCH.w){S.wT=n.wT;RAW.w=null;}
+  if(!TOUCH.f){S.fT=n.fT;S.fNone=n.fNone;S.fBad=false;RAW.f=null;}
+  if(!S.c)S.c=n.c; if(!S.h)S.h=n.h; if(!String(S.memo||'').trim())S.memo=n.memo;
+  if(cache!==false){store({date:TODAY,sub:load().sub||'',entries:(entries||[]).slice(0,40)},CKP);LOADED=true;if(!hadToday&&P.today)TODAY_NEW=true;}
+  renderKeep();
+}
+/* 入力中の欄があれば、描き直したあとも同じ欄・同じ文字・同じ位置に戻す（キーボードが閉じない） */
+function renderKeep(){
+  var a=document.activeElement, id=a&&a.id, v=null, ss=null, se=null;
+  if(id==='wi'||id==='fi'||id==='m'){v=a.value;try{ss=a.selectionStart;se=a.selectionEnd;}catch(e){}}
+  render();
+  if(v!==null){var b=document.getElementById(id);if(b){
+    var mine=(id==='wi'&&TOUCH.w)||(id==='fi'&&TOUCH.f)||(id==='m'&&String(v).trim()!=='');   // 自分で打った欄だけ文字を戻す（タップしただけの欄は新しい値を見せる）
+    if(mine){b.value=v;}b.focus();try{if(mine)b.setSelectionRange(ss,se);}catch(e){}}}
+}
+function wInput(k){return document.getElementById(k==='f'?'fi':'wi');}
+function keep(){var m=document.getElementById('m');if(m)S.memo=m.value;}
+function stepV(k,d){keep();ERR='';var key=k==='f'?'fT':'wT';var base=S[key]!=null?S[key]:(k==='f'?(P.f&&P.f.t):(P.w&&P.w.t));if(base==null)return;TOUCH[k]=true;RAW[k]=null;if(k==='f'){S.fNone=false;S.fBad=false;}S[key]=MD.step(base,d,k);render();}
+function typed(k,el){TOUCH[k]=true;ERR='';var v=el.value,t=MD.toT(v),bad=(String(v).trim()!==''&&t==null);RAW[k]=bad?v:null;if(k==='f'){S.fT=t;S.fBad=bad;if(String(v).trim()!=='')S.fNone=false;}else S.wT=t;paintNow(k);
+  var sp=document.getElementById(k+'stp');if(sp){var tmp=document.createElement('div');tmp.innerHTML=stepper(k);sp.parentNode.replaceChild(tmp.firstChild,sp);}}   /* 前回なしの人：数字を入れたら ± を使えるようにする */
+function toggleF(){keep();TOUCH.f=true;ERR='';S.fNone=!S.fNone;S.fBad=false;RAW.f=null;if(!S.fNone&&S.fT==null&&P.f)S.fT=P.f.t;render();}
+function pick(k,v){keep();S[k]=v;ERR='';render();}
+function nowHtml(k){
+  var t=k==='f'?(S.fNone?null:S.fT):S.wT, u=k==='f'?'%':'kg', d=MD.diff(P,k,t);
+  if(k==='f'&&S.fNone)return '<span>→ 今回</span><b>今日は測っていない</b>';
+  if(t==null)return '<span>→ 今回</span><b>—</b><i>'+(RAW[k]!=null?'数字で入れてください（例：'+(k==='f'?'18.5':'62.4')+'）':'数字を入れてください')+'</i>';
+  return '<span>→ 今回</span><b class="'+(d.chg?'chg':'')+'">'+MD.fmt(t)+u+'</b><i class="'+(d.chg?'chg':'')+'">'+esc(d.text)+'</i>';
+}
+function paintNow(k){var el=document.getElementById(k+'now');if(el)el.innerHTML=nowHtml(k);}
+function stepper(k){
+  var t=k==='f'?S.fT:S.wT, has=(t!=null)||(k==='f'?!!P.f:!!P.w), dis=(!has)?' disabled':'';
+  return '<div class="stp" id="'+k+'stp">'+[-5,-1,1,5].map(function(d){return '<button type="button"'+dis+' onclick="stepV(\''+k+'\','+d+')">'+(d>0?'+':'-')+MD.fmt(Math.abs(d))+'</button>';}).join('')+'</div>';
+}
+function scale(key, list){
+  return '<div class="scale">'+list.map(function(x){return '<button type="button" class="'+(S[key]===x[0]?'on':'')+'" onclick="pick(\''+key+'\','+x[0]+')"><b>'+x[0]+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div>';
+}
+function render(){
+  var el=document.getElementById('app');
+  if(FATAL){el.innerHTML='<div class="card center"><p>'+esc(FATAL)+'</p></div>';return;}
+  if(DONE){
+    el.innerHTML='<div class="card done"><div class="big">✓</div><h1>記録しました</h1><p class="muted" style="white-space:pre-line">'+esc(DONE)+'</p>'
+      +'<button class="pri" onclick="closeMe()">閉じる</button>'
+      +'<button class="ghost" onclick="DONE=null;render()">直す</button>'
+      +'<button class="ghost" onclick="location.href=\'https://liff.line.me/'+DEF_LIFF+'?tab=weight\'">マイページで推移を見る</button></div>';
+    return;
+  }
+  var d=TODAY.split('-');
+  el.innerHTML='<p class="muted" style="margin:0 0 10px">'+(+d[1])+'月'+(+d[2])+'日の朝の記録です。前回の値から、ボタンで合わせてください。</p>'
+   +'<div class="card"><label class="q">体重</label><p class="prev">'+esc(MD.prevText(P,'w'))+'</p><div class="now" id="wnow">'+nowHtml('w')+'</div>'+stepper('w')
+   +'<div class="num"><input id="wi" type="text" inputmode="decimal" placeholder="例：62.4" value="'+esc(RAW.w!=null?RAW.w:MD.fmt(S.wT))+'" oninput="typed(\'w\',this)" aria-label="体重"><span>kg</span></div>'
+   +(P.w?'':'<p class="hint">前回の記録がないので、数字を入れてください。入れたあとは ± ボタンも使えます。</p>')+'</div>'
+   +'<div class="card"><label class="q">体脂肪率 <span class="muted">（任意）</span></label><p class="prev">'+esc(MD.prevText(P,'f'))+'</p><div class="now" id="fnow">'+nowHtml('f')+'</div>'+(S.fNone?'':stepper('f'))
+   +(S.fNone?'':'<div class="num"><input id="fi" type="text" inputmode="decimal" placeholder="例：18.5" value="'+esc(RAW.f!=null?RAW.f:MD.fmt(S.fT))+'" oninput="typed(\'f\',this)" aria-label="体脂肪率"><span>%</span></div>')
+   +'<button type="button" class="tog'+(S.fNone?' on':'')+'" onclick="toggleF()">'+(S.fNone?'✓ 今日は測っていない（押すと入力に戻る）':'今日は測っていない')+'</button></div>'
+   +'<div class="card"><label class="q">体調</label>'+scale('c',MD.COND)+'</div>'
+   +'<div class="card"><label class="q">空腹感</label>'+scale('h',MD.HUNG)+'</div>'
+   +'<div class="card"><label class="q">ひとこと <span class="muted">（任意）</span></label><textarea id="m" rows="2" maxlength="150" oninput="S.memo=this.value" placeholder="例：よく眠れた／少し頭痛">'+esc(S.memo)+'</textarea></div>'
+   +(ERR?'<div class="err">'+esc(ERR)+'</div>':'')
+   +'<button class="pri go" id="go" '+(BUSY?'disabled':'')+' onclick="save()">'+(BUSY?'記録しています…':'これでまとめて記録する')+'</button>';
+}
+/* LINEの確認（daily.html と同じしくみ。端末に鍵があれば、サーバーを待たずに使う） */
+var SDK = null;
+function sdk(){ if(SDK)return SDK; SDK=new Promise(function(ok,ng){ if(window.liff)return ok(window.liff); var s=document.createElement('script'); s.src='https://static.line-scdn.net/liff/edge/2/sdk.js'; s.charset='utf-8'; s.onload=function(){window.liff?ok(window.liff):ng(new Error(OPEN_ERR));}; s.onerror=function(){ng(new Error(NET_ERR));}; document.head.appendChild(s); }); return SDK; }
+function lineLogin(force){
+  return sdk().then(function(liff){ return liff.init({liffId:LIFF_ID}).then(function(){
+    if(!liff.isLoggedIn()){ liff.login({redirectUri:location.href}); return new Promise(function(){}); }
+    var idt=liff.getIDToken(); if(!idt) throw new Error(OPEN_ERR);
+    var sub=''; try{ sub=(liff.getDecodedIDToken()||{}).sub||''; }catch(e){}
+    var c=load();
+    if(!force && c.token && sub && c.sub===sub){ loadPrev(c.token); return {token:c.token, sub:sub, cached:true}; }
+    return call('line',{id_token:idt,lite:true,tab:'weight'}).then(function(r){
+      r=r||{};
+      if(r.status!=='ok'||!r.token){ var e=new Error('このLINEはまだお客様情報とつながっていません。GLOW UP.にご連絡ください。'); e.fatal=true; throw e; }
+      var c2=load(); c2.token=r.token; c2.sub=sub; store(c2);
+      try{ var me=r.me||{}, ws=(me.weights&&(me.weights.recent||me.weights.entries))||[]; applyEntries(ws, me.today); if(!P.w) loadPrev(r.token); }catch(e){}   // 直近30日に記録がなければ、もっと前の「前回」を読みに行く
+      return {token:r.token, sub:sub};
+    });
+  });});
+}
+/* 鍵を覚えていたとき：前回の値だけ軽く読む（morningPrev。使えなければ今までの me） */
+function loadPrev(token){
+  call('morningPrev',{token:token}).then(function(d){ applyEntries((d&&d.weights&&(d.weights.recent||d.weights.entries))||[], d&&d.today); },
+    function(){ call('me',{token:token,lite:true}).then(function(me){ applyEntries((me&&me.weights&&(me.weights.recent||me.weights.entries))||[], me&&me.today); },function(){LOADED=true;}); });
+}
+function auth(force){ AUTH=lineLogin(force); AUTH.catch(function(e){ LOADED=true; if(e&&e.fatal){FATAL=e.message;render();} }); return AUTH; }
+/* サーバーの記録を読み終えるまで待つ（最長 ms。読めなくても先へ進む） */
+function waitLoaded(ms){return new Promise(function(ok){var t0=Date.now();(function chk(){if(LOADED||Date.now()-t0>ms)return ok();setTimeout(chk,100);})();});}
+function guBusyShow(txt){
+  try{
+    var el=document.getElementById('gubusy');
+    if(!el){ if(!txt) return; el=document.createElement('div'); el.id='gubusy'; el.setAttribute('role','status'); el.setAttribute('aria-live','assertive'); el.innerHTML='<div class="c"><span class="s"></span><span class="t"></span></div>'; (document.body||document.documentElement).appendChild(el); }
+    if(txt){ el.querySelector('.t').textContent=txt; el.classList.add('on'); } else el.classList.remove('on');
+  }catch(e){}
+}
+setInterval(function(){ guBusyShow(BUSY?'記録しています…':''); },300);
+var UNKNOWN_ACTION = 'うまく受け付けられませんでした';   // GAS に saveMorning がまだ無いときの返事（handleApi_ の最後）
+function save(){
+  if(BUSY)return;
+  keep();
+  if(!DEMO&&!LOADED){   /* 今朝すでに入れた記録を、昨日の値で上書きしないように、サーバーの記録を待ってから送る */
+    BUSY=true;render();TODAY_NEW=false;
+    waitLoaded(8000).then(function(){ BUSY=false;
+      if(!LOADED){ LOADED=true; ERR='前回の記録を読み込めませんでした。\n電波のよいところで、もう一度押してください（そのまま記録します）。'; render(); return; }   // 8秒で読めなければ、知らせてから押し直してもらう
+      if(TODAY_NEW){ ERR='今朝すでに記録がありました。\n'+((TOUCH.w||TOUCH.f)?'体重・体脂肪率は、いま入れた値のままです。\nこのままもう一度押すと、今朝の記録をこの値で上書きします。':'今朝の値を読み込んだので、確かめてからもう一度押してください。'); render(); return; }
+      save(); });
+    return;
+  }
+  ERR=MD.validate(S); if(ERR){render();return;}
+  var f=MD.payload(S,TODAY);
+  if(DEMO){DONE='（見た目の確認用：保存していません）\n'+MD.doneText(S);render();return;}
+  BUSY=true;SENDING=true;render();guBusyShow('記録しています…');
+  var send=function(a){
+    return call('saveMorning',{token:a.token,f:f,notify:true}).catch(function(e){
+      if(e&&e.server&&String(e.message).indexOf(UNKNOWN_ACTION)===0) return call('saveWeight',{token:a.token,f:f});   // まだ入っていないときは今までの保存
+      throw e;
+    });
+  };
+  (AUTH||auth(false)).then(function(a){
+    /* 覚えていた鍵が使えないとき（「リンクが正しくありません」）だけ、確認し直してもう一度。通信エラーでは送り直さない（届いていたら2回になるため） */
+    return send(a).catch(function(e){ if(a.cached&&e&&e.server&&/リンク/.test(String(e.message))) return auth(true).then(send); throw e; });
+  }).then(function(d){
+    d=d||{}; BUSY=false; SENDING=false; DONE=MD.doneText(S);
+    try{ var ws=d.weights&&(d.weights.all||d.weights.recent); if(ws&&ws.length) store({date:TODAY,sub:load().sub||'',entries:ws.slice(0,40)},CKP); }catch(e){}   // 次に開いたとき、今日の値を「前回」として出す
+    if(d.pushWanted&&!d.pushed) DONE+='\n\n記録は保存できました。\nLINEへのお知らせは送れませんでした。';
+    render(); window.scrollTo(0,0);
+    if(d.pushed===true) setTimeout(function(){ if(DONE) closeMe(); },1500);   // LINEに「記録しました」が届いたときだけ、1.5秒後に自動で閉じる
+  },function(e){BUSY=false;SENDING=false;if(e&&e.fatal){FATAL=e.message;}else{ERR=(e&&e.message)||NET_ERR;AUTH=null;}render();});
+}
+function closeMe(){try{if(window.liff&&liff.isInClient()){liff.closeWindow();return;}}catch(e){}try{window.close();}catch(e){}}
+/* 見た目の確認用（?demo=1：前回あり／?demo=new：前回なし）。保存もLINEの確認もしない */
+var DEMO_ENTRIES = { '1': [{date:'2026-12-25',weight:62.4,fat:18.7,note:'体調3・空腹感2'},{date:'2026-12-24',weight:62.6,fat:18.9,note:''}], 'new': [] };
+(function start(){
+  if(DEMO){ applyEntries(DEMO_ENTRIES[DEMO]||[], '2026-12-26', false); return; }
+  var pc=load(CKP), me0=load(); if(pc&&pc.entries&&pc.sub&&pc.sub===me0.sub) { P=MD.prevFrom(pc.entries,TODAY); S=MD.initState(P); }   /* 前に覚えた前回の値で、すぐ画面を出す（同じLINEの人のときだけ） */
+  render();
+  auth(false);
+})();
+</script>
+</body></html>
