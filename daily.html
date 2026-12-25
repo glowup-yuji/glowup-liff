@@ -40,6 +40,28 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line);borde
 <header>GLOW UP.<small>今日の記録</small></header>
 <main id="app"></main>
 <script>
+/* 案B（GU-64・試作）：?v=2 で開いたときだけ、新しい画面（daily-v2.html）を「このページの中に」出す。URLは変えない（LINEの確認 liff.init は今と同じURLで動く）。
+   ふだん（?v=2 なし）は何もしない。daily-v2.html が読めなければ、今までの画面のまま。
+   うーじさんの朝カードだけが ?v=2 付きのリンク（GAS 朝の記録v2.gs のスイッチ GU_DAILY_V2） */
+(function(){try{var q=new URLSearchParams(location.search),v=q.get('v'),st=q.get('liff.state');
+  if(!v&&st){var i=st.indexOf('?');if(i>=0)v=new URLSearchParams(st.slice(i+1)).get('v');}
+  if(v!=='2')return;
+  var x=new XMLHttpRequest();x.open('GET','daily-v2.html?r='+Date.now(),false);x.send(null);
+  if(x.status!==200||x.responseText.indexOf('/*CORE-START*/')<0)return;
+  window.GU_V2_HTML=x.responseText;
+  document.addEventListener('DOMContentLoaded',function(){try{
+    var dd=new DOMParser().parseFromString(window.GU_V2_HTML,'text/html');
+    document.title=dd.title;
+    [].forEach.call(document.querySelectorAll('head style'),function(s){s.parentNode.removeChild(s);});
+    [].forEach.call(dd.querySelectorAll('style'),function(s){document.head.appendChild(document.importNode(s,true));});
+    var sc=[].slice.call(dd.body.querySelectorAll('script'));sc.forEach(function(s){s.parentNode.removeChild(s);});
+    document.body.innerHTML=dd.body.innerHTML;
+    sc.forEach(function(s){var n=document.createElement('script');n.text=s.textContent;document.body.appendChild(n);});
+  }catch(e){document.body.innerHTML='<main style="padding:24px;font-size:15px;line-height:1.7">画面をうまく開けませんでした。<br>公式LINEのトークから、もう一度開いてください。</main>';}});
+}catch(e){window.GU_V2_HTML=null;}})();
+</script>
+<script>
+if(window.GU_V2_HTML)throw new Error('GU-64 案B：新しい画面を使います（この下の今までの画面は動かしません）');
 /* 毎朝の「今日の記録」フォーム（試作 v2：すぐ開く版）
    - 開いた瞬間にフォームを出します（LINEの確認やサーバーの返事を待ちません）。
    - LINEの確認（liff.init）とお客様の確認（GAS: line）は裏で進めます。入力中に終わります。
