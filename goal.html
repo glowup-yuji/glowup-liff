@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>GLOW UP. 1月の目標</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://static.line-scdn.net" crossorigin>
+<style>
+:root{--gold:#b08d2e;--gold2:#d4af37;--ink:#1d1b18;--muted:#6b655b;--line:#e6dfd0;--bg:#faf8f3;--err:#b3261e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%}
+header{background:#0b0a08;color:var(--gold2);text-align:center;padding:12px 12px 10px;font-family:Georgia,serif;letter-spacing:.2em;font-size:18px;padding-top:max(12px,env(safe-area-inset-top))}
+header small{display:block;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;letter-spacing:0;font-size:12px;color:#cbb77a;margin-top:2px}
+main{padding:12px 14px calc(28px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
+.hero{background:#0b0a08;color:#fff;border-radius:14px;padding:18px 16px 16px;text-align:center;margin-bottom:10px}
+.hero .l{color:var(--gold2);font-size:11px;letter-spacing:.14em;font-weight:700}
+.hero .t{font-size:19px;font-weight:700;margin:6px 0 4px}
+.hero .s{font-size:13px;color:#e6dfd0;line-height:1.7}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px 14px;margin-bottom:9px}
+h2{font-size:12px;color:var(--gold);margin:0 0 2px;letter-spacing:.06em;font-weight:700}
+.q{font-size:15px;font-weight:700;margin:0 0 6px}
+.hint{color:var(--muted);font-size:12px;margin:0 0 8px}
+.opt{display:inline-block;font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px;font-weight:400;vertical-align:2px}
+input,textarea{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:0;border-color:var(--gold2)}
+textarea{min-height:78px;resize:vertical;line-height:1.55}
+.wrow{display:flex;align-items:center;gap:8px}.wrow input{width:9em}.wrow span{font-weight:700}
+.btn{display:block;width:100%;text-align:center;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:#0b0a08;color:#fff;border:0;-webkit-appearance:none;appearance:none}
+.btn .g{color:var(--gold2)}
+.btn:disabled{opacity:.55}
+.ghost{display:block;width:100%;text-align:center;border-radius:12px;padding:11px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.err{color:var(--err);font-size:13px;margin:6px 0 0}
+.bad{border-color:var(--err)!important}
+.note{font-size:12px;color:var(--muted);text-align:center;margin:10px 0 0}
+.prev{white-space:pre-line;background:#fbf6e7;border:1px solid #eadcae;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#6b5a26;margin-bottom:9px}
+.center{text-align:center;padding:36px 8px}
+.spin{width:34px;height:34px;margin:0 auto 14px;border:3px solid #eadcae;border-top-color:var(--gold);border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.check{width:56px;height:56px;line-height:56px;border-radius:50%;background:var(--gold);color:#fff;font-size:30px;margin:4px auto 12px;text-align:center}
+.msg{white-space:pre-line;line-height:1.8}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>GLOW UP.<small>1月の目標</small></header>
+<main>
+  <section id="loading" class="center">
+    <div class="spin"></div>
+    <div class="msg" id="loadmsg">LINEで確認しています…</div>
+  </section>
+
+  <section id="fail" class="center" hidden>
+    <div class="msg" id="failmsg"></div>
+    <p><button class="ghost" type="button" onclick="location.reload()">もう一度読み込む</button></p>
+  </section>
+
+  <form id="form" hidden novalidate autocomplete="off">
+    <div class="hero">
+      <div class="l">2027 JANUARY</div>
+      <div class="t" id="hello">1月の目標</div>
+      <div class="s">1月の目標を教えてください。<br>1分ほどで書けます。<br>書けるところだけで大丈夫です。</div>
+    </div>
+    <div class="prev" id="prev" hidden></div>
+
+    <div class="card" id="namecard" hidden>
+      <h2>NAME</h2>
+      <p class="q">お名前</p>
+      <p class="hint">フルネームでお願いします</p>
+      <input id="name" name="name" maxlength="40" autocomplete="name">
+      <p class="err" id="name_err" hidden></p>
+    </div>
+
+    <div class="card">
+      <h2>GOAL WEIGHT</h2>
+      <p class="q">1月末の目標体重<span class="opt">任意</span></p>
+      <div class="wrow"><input id="weight" name="weight" inputmode="decimal" maxlength="6" placeholder="例：58.5" enterkeyhint="next"><span>kg</span></div>
+      <p class="err" id="weight_err" hidden></p>
+    </div>
+
+    <div class="card">
+      <h2>EFFORT</h2>
+      <p class="q">1月に頑張りたいこと<span class="opt">任意</span></p>
+      <textarea id="effort" name="effort" maxlength="1000" placeholder="例：夜の間食をやめる、週2回は歩く"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>FUTURE</h2>
+      <p class="q">1月が終わるころ、なりたい自分<span class="opt">任意</span></p>
+      <textarea id="future" name="future" maxlength="1000" placeholder="例：体が軽くなって、朝すっきり起きられる"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>MESSAGE</h2>
+      <p class="q">ひとこと<span class="opt">任意</span></p>
+      <textarea id="note" name="note" maxlength="1000" placeholder="山本へのメッセージ、不安なことなど何でもどうぞ"></textarea>
+    </div>
+
+    <button class="btn" id="send" type="submit"><span class="g">✦</span> 送信する</button>
+    <p class="err" id="send_err" hidden style="text-align:center"></p>
+    <p class="note">送った内容は、山本が目標の確認に使います。</p>
+  </form>
+
+  <section id="done" class="center" hidden>
+    <div class="check">✓</div>
+    <div class="msg">ありがとうございます！
+1月の目標、しっかり受け取りました。
+一緒に頑張りましょう！
+GLOW UP. 山本</div>
+    <p style="margin-top:22px"><button class="ghost" type="button" id="closebtn">閉じる</button></p>
+    <p class="note" id="closenote" hidden>このページは、このまま閉じて大丈夫です。</p>
+    <p><button class="ghost" type="button" id="again" style="border:0;color:var(--muted);font-weight:400;font-size:13px">内容を直して送り直す</button></p>
+  </section>
+</main>
+<noscript><p style="text-align:center">このページを開くには JavaScript が必要です。GLOW UP.公式LINEでご連絡ください。</p></noscript>
+<script>
+(function () {
+  // 受け口：GLOW UP. 1月の目標ページ API（単独のApps Script。本番の予約システムとは別）
+  var API = 'https://script.google.com/macros/s/AKfycbzj46LrDVxzQh-G1Nv0C65FjEub8OvDsHNLzavn7Zm8mx66pXtXEsi8cdn8segm20_P/exec';
+  var LIFF_ID = '2012605802-7XWt8wqw'; // マイページと同じLIFF（glowup-liff/ 以下で動く）
+  var $ = function (id) { return document.getElementById(id); };
+  var qs = {}; try { qs = Object.fromEntries(new URLSearchParams(location.search)); } catch (e) { qs = {}; }
+  var TEST = /^[a-f0-9]{32}$/.test(qs.test || '') ? qs.test : '';  // 確認用（受け口側で鍵が有効なときだけ通る）
+  var me = null, busy = false;
+  var FIELDS = ['name', 'weight', 'effort', 'future', 'note'];
+  var DK = 'gu_goal_draft_2027_01' + (TEST ? '_test' : '');
+  function saveDraft() { try { var o = {}; FIELDS.forEach(function (k) { o[k] = $(k).value; }); o.t = Date.now(); localStorage.setItem(DK, JSON.stringify(o)); } catch (e) {} }
+  function loadDraft() { try { var o = JSON.parse(localStorage.getItem(DK) || 'null'); if (o && Date.now() - o.t < 14 * 86400000) return o; } catch (e) {} return null; }
+  function clearDraft() { try { localStorage.removeItem(DK); } catch (e) {} }
+
+  function show(id) { ['loading', 'fail', 'form', 'done'].forEach(function (k) { $(k).hidden = (k !== id); }); window.scrollTo(0, 0); }
+  function fail(t) { $('failmsg').textContent = t; show('fail'); }
+  function setErr(id, t) { var e = $(id + '_err'); if (!e) return; e.textContent = t || ''; e.hidden = !t; var f = $(id); if (f) f.classList.toggle('bad', !!t); }
+
+  function api(body, ms) {
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 40000);
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow', credentials: 'omit', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .finally(function () { clearTimeout(to); });
+  }
+  function auth(b) {
+    if (b.action === 'save' && me && me.ticket) { b.ticket = me.ticket; return b; }
+    if (TEST) b.test = TEST; else b.idToken = (window.liff && liff.getIDToken && liff.getIDToken()) || '';
+    return b;
+  }
+
+  function sdk() {
+    return new Promise(function (ok, ng) {
+      if (window.liff) return ok(window.liff);
+      var s = document.createElement('script');
+      s.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js'; s.charset = 'utf-8';
+      s.onload = function () { window.liff ? ok(window.liff) : ng(new Error('sdk')); };
+      s.onerror = function () { ng(new Error('net')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function start() {
+    try { fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"action":"ping"}', credentials: 'omit', cache: 'no-store' }).catch(function () {}); } catch (e) {}
+    var ready = TEST ? Promise.resolve() : sdk().then(function (liff) {
+      return liff.init({ liffId: LIFF_ID }).then(function () {
+        if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(function () {}); }
+        if (!liff.getIDToken()) throw new Error('token');
+      });
+    });
+    var slow = setTimeout(function () { $('loadmsg').textContent = 'LINEで確認しています…\n（少し時間がかかっています）'; }, 10000);
+    ready.then(function () { return api(auth({ action: 'who' })); })
+      .then(function (d) {
+        clearTimeout(slow);
+        if (!d || !d.ok) { fail((d && d.msg) || 'うまく開けませんでした。\n公式LINEから開き直してください。'); return; }
+        me = d;
+        if (d.found && d.name) { $('hello').textContent = d.name + ' 様の1月の目標'; }
+        else { $('namecard').hidden = false; }
+        var dr = loadDraft();
+        if (dr && FIELDS.some(function (k) { return k !== 'name' && dr[k]; })) {
+          FIELDS.forEach(function (k) { $(k).value = dr[k] || ''; });
+          $('prev').textContent = '書きかけの内容を表示しています。\nこのまま続けて書けます。';
+          $('prev').hidden = false;
+        } else if (d.last) {
+          var L = d.last;
+          $('prev').textContent = L.at + 'に送った内容を表示しています。\n直して送ると、新しい内容で受け取ります。';
+          $('prev').hidden = false;
+          if (!d.found) $('name').value = L.name || '';
+          $('weight').value = L.weight || ''; $('effort').value = L.effort || ''; $('future').value = L.future || ''; $('note').value = L.note || '';
+        }
+        show('form');
+      })
+      .catch(function (e) {
+        clearTimeout(slow);
+        var m = String((e && e.message) || '');
+        if (m === 'net' || m === 'sdk') fail('LINEの準備ができませんでした。\n電波のよいところで、もう一度開いてください。');
+        else if (m === 'token') fail('LINEの確認ができませんでした。\n公式LINEのメニューから開き直してください。');
+        else fail('通信できませんでした。\n電波のよいところで、もう一度お試しください。');
+      });
+  }
+
+  function normWeight(s) {
+    return String(s || '').trim().replace(/[０-９．]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/kg$/i, '').trim();
+  }
+
+  $('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (busy) return;
+    setErr('name', ''); setErr('weight', ''); setErr('send', '');
+    var nm = $('name').value.trim();
+    if (!$('namecard').hidden && !nm) { setErr('name', 'お名前を入れてください。'); $('name').focus(); return; }
+    var w = normWeight($('weight').value);
+    if (w !== '' && (!/^\d{2,3}(\.\d{1,2})?$/.test(w) || +w < 20 || +w > 200)) { setErr('weight', '数字で入れてください（例：58.5）。'); $('weight').focus(); return; }
+    if (w === '' && !$('effort').value.trim() && !$('future').value.trim() && !$('note').value.trim()) { setErr('send', 'どれか1つ書いてから送ってください。'); return; }
+    saveDraft();
+    busy = true; $('send').disabled = true; $('send').textContent = '送信しています…';
+    var body = { action: 'save', name: nm, weight: w, effort: $('effort').value, future: $('future').value, note: $('note').value };
+    api(auth(Object.assign({}, body)))
+      .then(function (d) {
+        // 受付札が切れていたら、LINEの確認をやり直して1回だけ送り直す
+        if (d && !d.ok && d.code === 'expired') {
+          return api(auth({ action: 'who' })).then(function (w2) {
+            if (!w2 || !w2.ok || !w2.ticket) return d;
+            me.ticket = w2.ticket;
+            return api(auth(Object.assign({}, body)));
+          }).catch(function () { return d; });
+        }
+        return d;
+      })
+      .then(function (d) {
+        if (d && d.ok) clearDraft();
+        if (d && d.ok) { show('done'); return; }
+        var t = (d && d.msg) || '送れませんでした。もう一度お試しください。';
+        if (d && d.field) { setErr(d.field, t); } else { setErr('send', t); }
+      })
+      .catch(function () { setErr('send', '送れませんでした。電波のよいところで、もう一度「送信する」を押してください。'); })
+      .finally(function () { busy = false; $('send').disabled = false; $('send').innerHTML = '<span class="g">✦</span> 送信する'; });
+  });
+
+  ['name', 'weight'].forEach(function (k) { $(k).addEventListener('input', function () { setErr(k, ''); }); });
+  FIELDS.forEach(function (k) { $(k).addEventListener('input', function () { setErr('send', ''); saveDraft(); }); });
+  // 1行の欄で改行キーを押しても送信しない（次の欄へ）
+  ['name', 'weight'].forEach(function (k) { $(k).addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); (k === 'name' ? $('weight') : $('effort')).focus(); } }); });
+
+  $('closebtn').addEventListener('click', function () {
+    try { if (window.liff && liff.isInClient && liff.isInClient()) { liff.closeWindow(); return; } } catch (e) {}
+    window.close();
+    setTimeout(function () { $('closenote').hidden = false; }, 300);
+  });
+  $('again').addEventListener('click', function () {
+    $('prev').textContent = 'いま送った内容を表示しています。\n直して送ると、新しい内容で受け取ります。'; $('prev').hidden = false;
+    show('form');
+  });
+
+  start();
+})();
+</script>
+</body>
+</html>
