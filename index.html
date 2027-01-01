@@ -722,6 +722,8 @@ function collect(){
   var cs=document.querySelectorAll('input[name=e_cond]');for(var i=0;i<cs.length;i++){if(cs[i].checked)f.cond=cs[i].value;}
   var ps=document.querySelectorAll('input[name=e_pay]');for(var j=0;j<ps.length;j++){if(ps[j].checked)f.pay=ps[j].value;}
   var as=document.querySelectorAll('input[name=e_age]');for(var k=0;k<as.length;k++){if(as[k].checked)f.age=as[k].value;}
+  var rs=document.querySelectorAll('input[name=e_ref]');for(var m=0;m<rs.length;m++){if(rs[m].checked)f.ref=rs[m].value;}
+  var rn=eget('e_refname');if(rn!==null)f.refName=rn;
 }
 function selPlan(el){collect();ES.f.plan=el.getAttribute('data-id');render();}
 function selCond(el){collect();}
@@ -747,12 +749,20 @@ function viewEnroll(){
       h+='</div>';
     });
   });
+  h+='<h2>ご紹介</h2><div class="card"><label>紹介でのお申込みですか？<span class="req">必須</span></label>';
+  h+='<label class="chk"><input type="radio" name="e_ref" value="yes"'+(f.ref==='yes'?' checked':'')+' onchange="selRef(this)">はい</label>';
+  h+='<label class="chk"><input type="radio" name="e_ref" value="no"'+(f.ref==='no'?' checked':'')+' onchange="selRef(this)">いいえ</label>';
+  if(f.ref==='yes'){
+    h+='<label>紹介者のお名前<span class="req">必須</span></label><input id="e_refname" maxlength="40" placeholder="山田 花子" value="'+esc(f.refName||'')+'">';
+    if(sel&&sel.fee&&!sel.monitor)h+='<p class="muted" style="margin:4px 0 0;font-size:12.5px">ご紹介のため、入会金（¥'+Number(sel.fee).toLocaleString()+'）はかかりません。</p>';
+  }
+  h+='</div>';
   if(sel&&sel.split){
     if(f.pay!=='lump'&&f.pay!=='split3')f.pay='lump';
-    var am=sel.split.amounts;
+    var am=sel.split.amounts,fe=(sel.fee&&!sel.monitor&&f.ref!=='yes')?Number(sel.fee):0;
     h+='<h2>お支払い回数</h2><div class="card">';
-    h+='<label class="chk"><input type="radio" name="e_pay" value="lump"'+(f.pay==='lump'?' checked':'')+' onchange="selPay(this)"><span><b>一括払い</b>　'+esc(sel.priceLabel.replace(/（.*$/,''))+'</span></label>';
-    h+='<label class="chk"><input type="radio" name="e_pay" value="split3"'+(f.pay==='split3'?' checked':'')+' onchange="selPay(this)"><span><b>3回払い（3ヶ月払い）</b>　1回目 ¥'+am[0].toLocaleString()+'、2回目・3回目 ¥'+am[1].toLocaleString()+'</span></label>';
+    h+='<label class="chk"><input type="radio" name="e_pay" value="lump"'+(f.pay==='lump'?' checked':'')+' onchange="selPay(this)"><span><b>一括払い</b>　'+esc(sel.priceLabel.replace(/（.*$/,''))+(fe?'＋入会金 ¥'+fe.toLocaleString()+'（合計 ¥'+(sel.price+fe).toLocaleString()+'）':'')+'</span></label>';
+    h+='<label class="chk"><input type="radio" name="e_pay" value="split3"'+(f.pay==='split3'?' checked':'')+' onchange="selPay(this)"><span><b>3回払い（3ヶ月払い）</b>　1回目 ¥'+(am[0]+fe).toLocaleString()+(fe?'（入会金を含む）':'')+'、2回目・3回目 ¥'+am[1].toLocaleString()+'</span></label>';
     h+='<p class="muted" style="margin:4px 0 0;font-size:12.5px">振込手数料はお客様のご負担です。</p></div>';
   }
   if(sel&&sel.cont){
@@ -785,6 +795,8 @@ function eConfirm(){
   collect();var f=ES.f,p=ePlan();
   if(!p)return eErr('プランを選んでください。');
   if(p.cont&&!f.cond)return eErr('継続プランの対象になるかどうかを選んでください。');
+  if(f.ref!=='yes'&&f.ref!=='no')return eErr('「紹介でのお申込みですか？」を選んでください。');
+  if(f.ref==='yes'&&!eRefName())return eErr('紹介者のお名前を入れてください。');
   if(!String(f.name||'').trim())return eErr('お名前を入れてください。');
   if(!String(f.tel||'').trim())return eErr('電話番号を入れてください。');
   if(String(f.email||'').indexOf('@')<0&&String(f.email||'').indexOf('＠')<0)return eErr('メールアドレスを正しく入れてください。');
@@ -800,6 +812,7 @@ function viewEnrollConfirm(){
   h+='<h2>申込内容確認書</h2><div class="card contract"><div class="kv">';
   h+='<div>お名前</div><div><b>'+esc(f.name)+'</b> 様</div>';
   if(f.age==='minor')h+='<div>保護者の同意</div><div>18歳未満・保護者：'+esc(f.guardianName)+'（同意あり）</div>';
+  if(!p.monitor)h+='<div>ご紹介</div><div>'+(f.ref==='yes'?'あり（紹介者：'+esc(eRefName())+'様）':'なし')+'</div>';
   (eRows(p)||[]).forEach(function(r){var v=esc(r[1]);if(r[0]==='料金（税込）'){var i=r[1].indexOf('　通常 ');v=i>=0?'<b>'+esc(r[1].slice(0,i))+'</b><br><span class="muted" style="text-decoration:line-through">'+esc(r[1].slice(i+1))+'</span>':'<b>'+v+'</b>';}h+='<div>'+esc(r[0])+'</div><div>'+v+'</div>';});
   if(p.cont)h+='<div>継続の条件</div><div>'+esc(condLabel(f.cond))+'</div>';
   h+='<div>電話番号</div><div>'+esc(f.tel)+'</div><div>メール</div><div>'+esc(f.email)+'</div>';
@@ -831,7 +844,8 @@ function eSubmit(el){
   el.disabled=true;el.innerHTML='<span class="spin"></span>送信しています…';
   var payload={plan:f.plan,name:f.name||'',tel:f.tel||'',email:f.email||'',goal:f.goal||'',health:f.health||'',note:f.note||'',cond:f.cond||'',
     agreeTerms:!!f.agreeTerms,agreeContract:!!f.agreeContract,agreeMonitor:!!f.agreeMonitor,price:p?p.price:'',
-    pay:(p&&p.split)?(f.pay||'lump'):'lump',age:f.age||'',guardianName:f.age==='minor'?(f.guardianName||''):'',agreeGuardian:f.age==='minor'&&!!f.agreeGuardian};
+    pay:(p&&p.split)?(f.pay||'lump'):'lump',age:f.age||'',guardianName:f.age==='minor'?(f.guardianName||''):'',agreeGuardian:f.age==='minor'&&!!f.agreeGuardian,
+    referral:f.ref==='yes'||f.ref==='no'?f.ref:'',referrer:f.ref==='yes'?eRefName():''};
   gas().withSuccessHandler(function(r){
     ES.step='done';ES.result=r;E=null;window.scrollTo(0,0);
     if(r.token)TOKEN=r.token;
@@ -1258,7 +1272,9 @@ function eRefresh(msg){
 }
 function selPay(el){collect();render();}
 function selAge(el){collect();render();}
-function eRows(p){return (ES.f.pay==='split3'&&p.split)?p.split.contract:p.contract;}
+function eRefName(){return String(ES.f.refName||'').trim().replace(/^[=+@-]+/,'').trim();}
+function selRef(el){collect();render();}
+function eRows(p){var sp=ES.f.pay==='split3'&&p.split,r=ES.f.ref==='yes'?(sp?p.split.contractRef:p.contractRef):null;if(!r)return sp?p.split.contract:p.contract;var nm=eRefName();return r.map(function(x){return [x[0],String(x[1]).split('{{紹介者}}').join(nm)];});}
 /* ---------- v11 履歴（お客様画面と管理画面で同じ見た目） ---------- */
 var HV={range:'1m',n:14,wn:4};
 function hvResetPaging(){HV.n=14;HV.wn=4;}
